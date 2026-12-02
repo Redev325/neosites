@@ -185,8 +185,9 @@ function updateAccountView(){
   const isAccount=!!(savedAccount&&typeof savedAccount.id==='string'&&typeof savedAccount.username==='string'&&sessionStorage.getItem('neosites_guest')!=='true');
   settingsButton.hidden=!isAccount;
   const ownerTag=document.getElementById('ownerTag');
-  ownerTag.hidden=!(isAccount&&savedAccount.id==='NS-0000000000000001'&&savedAccount.role==='owner');
-  document.getElementById('createCardButton').hidden=!(isAccount&&savedAccount.id==='NS-0000000000000001'&&savedAccount.role==='owner');
+  const isOwner=isAccount&&savedAccount.id==='NS-0000000000000001';
+  ownerTag.hidden=!isOwner;
+  document.getElementById('createCardButton').hidden=!isOwner;
   if(isAccount){
     welcomeTitle.textContent='Welcome, '+savedAccount.username;
     welcomeText.textContent='Your profile is saved in this browser. Keep your NeoSites ID for reference.';
