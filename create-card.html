@@ -47,7 +47,7 @@ const OWNER_ID='NS-0000000000000001';
 function getOwnerAccount(){
   try{
     const account=JSON.parse(localStorage.getItem('neosites_account')||'null');
-    if(!account||account.id!==OWNER_ID||sessionStorage.getItem('neosites_guest')==='true')return null;
+    if(!account||account.id!==OWNER_ID||account.role!=='owner'||sessionStorage.getItem('neosites_guest')==='true'||sessionStorage.getItem('neosites_logged_in')!=='true')return null;
     account.role='owner';
     localStorage.setItem('neosites_account',JSON.stringify(account));
     return account;
