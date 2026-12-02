@@ -87,9 +87,17 @@ async function hashPassword(password,saltHex){
 function readAccount(){
   try{
     const account=JSON.parse(localStorage.getItem('neosites_account')||'null');
-    if(account&&typeof account==='object'&&Object.prototype.hasOwnProperty.call(account,'email')){
-      delete account.email;
-      localStorage.setItem('neosites_account',JSON.stringify(account));
+    if(account&&typeof account==='object'){
+      let changed=false;
+      if(account.id==='NS-23090216E8E073DC'){
+        account.id='NS-0000000000000001';
+        changed=true;
+      }
+      if(Object.prototype.hasOwnProperty.call(account,'email')){
+        delete account.email;
+        changed=true;
+      }
+      if(changed)localStorage.setItem('neosites_account',JSON.stringify(account));
     }
     return account;
   }catch(error){return null;}
