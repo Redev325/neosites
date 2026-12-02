@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#170609">
+<title>NeoSites card</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:28px;background:radial-gradient(ellipse at 50% 0%,#65101b 0%,#281016 34%,#0c0c10 76%);color:#f5f5f7;font-family:Inter,ui-sans-serif,system-ui,sans-serif;display:grid;place-items:center}
+.panel{width:min(100%,760px);padding:clamp(22px,5vw,42px);background:linear-gradient(160deg,#1b1b23f5,#121218f5);border:1px solid #5b2630;border-radius:22px;box-shadow:0 24px 80px #0008}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:28px}.brand img{width:48px;height:48px;object-fit:contain}.brand strong{font-size:19px}.brand strong span{color:#ff5967}
+h1{font-size:clamp(25px,5vw,36px);letter-spacing:-.8px;margin:0 0 18px;overflow-wrap:anywhere}
+.description{color:#d1cdd3;font-size:16px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
+.meta{color:#898590;font-size:11px;margin-top:28px;padding-top:16px;border-top:1px solid #35242b}
+a{display:inline-flex;margin-top:24px;padding:11px 15px;border:1px solid #74313b;border-radius:10px;color:#fff;text-decoration:none;font-size:13px;font-weight:800}
+a:hover{border-color:#ff5967}
+</style>
+</head>
+<body>
+<main class="panel">
+  <div class="brand"><img src="neositeslogo.png" alt=""><strong>Neo<span>Sites</span></strong></div>
+  <article id="cardContent">
+    <h1 id="cardTitle">Loading card…</h1>
+    <div class="description" id="cardDescription"></div>
+    <p class="meta" id="cardMeta"></p>
+  </article>
+  <a href="home.html">← Back to NeoSites</a>
+</main>
+<script>
+const params=new URLSearchParams(window.location.search);
+const cardId=params.get('id');
+let cards=[];
+try{
+  const stored=JSON.parse(localStorage.getItem('neosites_cards')||'[]');
+  if(Array.isArray(stored))cards=stored;
+}catch(error){}
+const card=cards.find(item=>item&&item.id===cardId);
+if(card){
+  document.title=card.title+' — NeoSites';
+  document.getElementById('cardTitle').textContent=card.title;
+  document.getElementById('cardDescription').textContent=card.description;
+  document.getElementById('cardMeta').textContent='Published on '+new Date(card.createdAt||Date.now()).toLocaleDateString();
+}else{
+  document.getElementById('cardContent').innerHTML='<h1>Card not found</h1><p class="description">This card is not saved in this browser. Cards currently stay in the browser where they were created.</p>';
+}
+</script>
+</body>
+</html>
