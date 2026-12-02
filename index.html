@@ -43,7 +43,7 @@ h2{font-size:21px;margin:0 0 7px;letter-spacing:-.5px}.sub{color:var(--muted);fo
     <div class="status" id="status" role="status" aria-live="polite"></div>
     <div class="divider">OR</div>
     <button class="guest" id="guestButton" type="button">Continue as guest <span aria-hidden="true">→</span></button>
-    <p class="note">By continuing, you agree to use NeoSites respectfully. Guest access lets you explore without creating an account.</p>
+    <p class="note">A NeoSites ID is generated when you create a profile. This static version saves the profile on this device only; secure sign-in across devices is not connected yet.</p>
   </section>
 </main>
 <script>
@@ -52,8 +52,23 @@ const loginPanel=document.getElementById('loginPanel'),signupPanel=document.getE
 const status=document.getElementById('status');
 function show(mode){const login=mode==='login';loginTab.setAttribute('aria-selected',String(login));signupTab.setAttribute('aria-selected',String(!login));loginPanel.classList.toggle('hidden',!login);signupPanel.classList.toggle('hidden',login);status.textContent='';}
 loginTab.addEventListener('click',()=>show('login'));signupTab.addEventListener('click',()=>show('signup'));
-[loginPanel,signupPanel].forEach(form=>form.addEventListener('submit',event=>{event.preventDefault();status.textContent='Account authentication has not been connected yet.';}));
-document.getElementById('guestButton').addEventListener('click',()=>{sessionStorage.setItem('neosites_guest','true');window.location.href='home.html';});
+loginPanel.addEventListener('submit',event=>{event.preventDefault();status.textContent='Sign-in authentication is not connected yet.';});
+function makeUserId(){const bytes=new Uint8Array(8);crypto.getRandomValues(bytes);return 'NS-'+Array.from(bytes,value=>value.toString(16).padStart(2,'0')).join('').toUpperCase();}
+signupPanel.addEventListener('submit',event=>{
+  event.preventDefault();
+  const username=String(new FormData(signupPanel).get('username')||'').trim();
+  if(!username){status.textContent='Please choose a username.';return;}
+  const account={id:makeUserId(),username,createdAt:new Date().toISOString()};
+  localStorage.setItem('neosites_account',JSON.stringify(account));
+  sessionStorage.removeItem('neosites_guest');
+  status.textContent='Your NeoSites ID is '+account.id+'. Profile saved on this device.';
+  const guestButton=document.getElementById('guestButton');
+  guestButton.textContent='Continue to NeoSites →';
+});
+document.getElementById('guestButton').addEventListener('click',()=>{
+  if(!localStorage.getItem('neosites_account'))sessionStorage.setItem('neosites_guest','true');
+  window.location.href='home.html';
+});
 </script>
 </body>
 </html>
