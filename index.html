@@ -93,6 +93,12 @@ function readAccount(){
         account.id='NS-0000000000000001';
         changed=true;
       }
+      if(account.id==='NS-0000000000000001'){
+        if(account.role!=='owner'){account.role='owner';changed=true;}
+      }else if(account.role==='owner'){
+        delete account.role;
+        changed=true;
+      }
       if(Object.prototype.hasOwnProperty.call(account,'email')){
         delete account.email;
         changed=true;
@@ -170,6 +176,7 @@ signupPanel.addEventListener('submit',async event=>{
     const account={
       id:sameUser&&typeof previous.id==='string'?previous.id:makeUserId(),
       username,
+      ...(sameUser&&previous.id==='NS-0000000000000001'?{role:'owner'}:{}),
       passwordSalt:passwordData.salt,
       passwordHash:passwordData.hash,
       createdAt:sameUser&&previous.createdAt?previous.createdAt:new Date().toISOString()
