@@ -7,7 +7,7 @@
 <title>NeoSites</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#65101b 0%,#281016 34%,#0c0c10 76%);color:#f5f5f7;font-family:Inter,ui-sans-serif,system-ui,sans-serif;display:grid;place-items:center;padding:24px}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#65101b 0%,#281016 34%,#0c0c10 76%);color:#f5f5f7;font-family:Inter,ui-sans-serif,system-ui,sans-serif;display:grid;place-items:center;padding:24px}body.has-recovery-banner{padding-top:104px}
 .wrap{width:min(100%,540px);text-align:center;background:linear-gradient(160deg,#1b1b23f5,#121218f5);border:1px solid #3b252c;border-radius:22px;padding:34px;box-shadow:0 24px 80px #0008}
 .wrap img{width:84px;height:84px;object-fit:contain;filter:drop-shadow(0 8px 24px #f12b3b66)}
 h1{margin:14px 0 8px}p{color:#aaaab5;line-height:1.6}
@@ -18,9 +18,40 @@ button,a{display:inline-block;margin-top:16px;border-radius:10px;padding:11px 16
 button{color:#fff;background:linear-gradient(100deg,#f12b3b,#ff5967);border:0}
 a{color:#fff;border:1px solid #5b1d28}
 #copyStatus{min-height:18px;font-size:12px;color:#ff8993}
+
+.recovery-banner{position:fixed;z-index:30;top:0;left:0;right:0;min-height:52px;padding:10px 18px;background:#9e1724;color:#fff;display:flex;align-items:center;justify-content:center;gap:12px;text-align:center;box-shadow:0 4px 18px #0005;font-size:13px;line-height:1.45}
+.recovery-banner strong{font-weight:850}.recovery-banner .banner-note{opacity:.9;font-size:11px}
+.settings-trigger{position:fixed;z-index:20;right:18px;top:16px;border:1px solid #74313b;background:#1b1014;color:#fff;border-radius:11px;padding:10px 14px;font-weight:800;box-shadow:0 8px 28px #0006}
+body.has-recovery-banner .settings-trigger{top:66px}
+.settings-trigger:hover,.settings-trigger:focus-visible{border-color:#ff5967;outline:none;box-shadow:0 0 0 3px #f12b3b30}
+.modal-backdrop{position:fixed;z-index:50;inset:0;padding:22px;background:#050508d9;display:grid;place-items:center;overflow:auto}
+.modal-backdrop[hidden]{display:none!important}
+.settings-panel{width:min(100%,560px);max-height:min(90vh,850px);overflow:auto;text-align:left;background:linear-gradient(160deg,#1b1b23,#101016);border:1px solid #5b2630;border-radius:20px;padding:24px;box-shadow:0 24px 90px #000b}
+.settings-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}.settings-head h2{margin:0}
+.close-settings{margin:0;background:#29212a;border:1px solid #4a3942;padding:8px 11px;color:white}
+.settings-intro{font-size:12px;color:#aaaab5;margin:0 0 16px}
+.account-info{padding:14px;border:1px solid #51232d;background:#210b11;border-radius:12px;margin-bottom:18px}
+.account-info .info-label{display:block;color:#ff8993;text-transform:uppercase;font-size:10px;font-weight:800;letter-spacing:1.3px;margin-bottom:5px}
+.account-info code{font-size:17px;overflow-wrap:anywhere}
+.settings-form{border-top:1px solid #302a34;padding-top:17px;margin-top:17px}
+.settings-form h3{font-size:15px;margin:0 0 12px}
+.settings-form label{display:block;margin:0 0 10px;color:#d5d5dd;font-size:12px;font-weight:700}
+.settings-form input{display:block;margin-top:6px;width:100%;border:1px solid #343440;background:#101016;border-radius:10px;padding:11px 12px;color:#fff;font:inherit;font-size:14px;outline:none}
+.settings-form input:focus{border-color:#f12b3b;box-shadow:0 0 0 3px #f12b3b25}
+.settings-save{margin:4px 0 0;padding:10px 14px;background:linear-gradient(100deg,#f12b3b,#ff5967);border:0;color:#fff}
+.settings-status{min-height:17px;margin:8px 0 0;color:#ff8993;font-size:12px}
+.settings-warning{font-size:11px;line-height:1.55;color:#ffb3ba;margin:10px 0 0}
+@media(max-width:600px){.recovery-banner{display:block;padding:8px 12px;font-size:12px}.recovery-banner .banner-note{display:block;margin-top:2px}.settings-trigger{right:12px;top:14px}body.has-recovery-banner .settings-trigger{top:86px}.settings-panel{padding:19px}.wrap{margin-top:42px}}
 </style>
 </head>
 <body>
+
+<div class="recovery-banner" id="recoveryBanner" hidden>
+  <div><strong>Protect your NeoSites account:</strong> add a recovery email in Settings.
+    <span class="banner-note">Email is saved on this device only for now; it cannot restore an account after browser data is erased.</span>
+  </div>
+</div>
+<button class="settings-trigger" id="settingsButton" type="button" hidden>⚙ Settings</button>
 <main class="wrap">
   <img src="neositeslogo.png" alt="NeoSites logo">
   <h1 id="welcomeTitle">You're in NeoSites</h1>
@@ -33,23 +64,184 @@ a{color:#fff;border:1px solid #5b1d28}
   <p id="copyStatus" role="status" aria-live="polite"></p>
   <a href="index.html">Back to account screen</a>
 </main>
+
+<div class="modal-backdrop" id="settingsBackdrop" hidden>
+  <section class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="settings-head">
+      <h2 id="settingsTitle">Account settings</h2>
+      <button class="close-settings" id="closeSettings" type="button" aria-label="Close settings">✕</button>
+    </div>
+    <p class="settings-intro">Manage the profile saved in this browser.</p>
+    <div class="account-info">
+      <span class="info-label">NeoSites ID</span>
+      <code id="settingsAccountId">—</code>
+    </div>
+    <form class="settings-form" id="usernameForm">
+      <h3>Change username</h3>
+      <label>New username<input name="username" id="settingsUsername" type="text" minlength="3" maxlength="24" autocomplete="off" required></label>
+      <label>Current password<input name="currentPassword" type="password" autocomplete="current-password" required></label>
+      <button class="settings-save" type="submit">Save username</button>
+      <p class="settings-status" id="usernameStatus" role="status" aria-live="polite"></p>
+    </form>
+    <form class="settings-form" id="passwordForm">
+      <h3>Change password</h3>
+      <label>Current password<input name="currentPassword" type="password" autocomplete="current-password" required></label>
+      <label>New password<input name="newPassword" type="password" minlength="8" autocomplete="new-password" required></label>
+      <label>Confirm new password<input name="confirmPassword" type="password" minlength="8" autocomplete="new-password" required></label>
+      <button class="settings-save" type="submit">Update password</button>
+      <p class="settings-status" id="passwordStatus" role="status" aria-live="polite"></p>
+    </form>
+    <form class="settings-form" id="emailForm">
+      <h3>Recovery email</h3>
+      <label>Email address<input name="email" id="settingsEmail" type="email" autocomplete="email" placeholder="you@example.com" required></label>
+      <label>Current password<input name="currentPassword" type="password" autocomplete="current-password" required></label>
+      <button class="settings-save" type="submit">Save / change email</button>
+      <p class="settings-status" id="emailStatus" role="status" aria-live="polite"></p>
+      <p class="settings-warning">Email is not verified and is only stored in this browser. It does not currently provide password reset or account recovery. A server-backed account system is required for that.</p>
+    </form>
+  </section>
+</div>
+
 <script>
 const welcomeTitle=document.getElementById('welcomeTitle');
 const welcomeText=document.getElementById('welcomeText');
 const idCard=document.getElementById('idCard');
 const userId=document.getElementById('userId');
+const recoveryBanner=document.getElementById('recoveryBanner');
+const settingsButton=document.getElementById('settingsButton');
+const settingsBackdrop=document.getElementById('settingsBackdrop');
 let savedAccount=null;
-try{savedAccount=JSON.parse(localStorage.getItem('neosites_account')||'null');}catch(error){savedAccount=null;}
-if(sessionStorage.getItem('neosites_guest')!=='true'&&savedAccount&&typeof savedAccount.id==='string'&&typeof savedAccount.username==='string'){
-  welcomeTitle.textContent='Welcome, '+savedAccount.username;
-  welcomeText.textContent='Your profile is saved in this browser. Keep your NeoSites ID for reference.';
-  userId.textContent=savedAccount.id;
-  idCard.hidden=false;
-}else{
-  welcomeText.textContent='Guest access is active. This is the starting point for the NeoSites homepage.';
+
+function readAccount(){
+  try{return JSON.parse(localStorage.getItem('neosites_account')||'null');}
+  catch(error){return null;}
 }
-document.getElementById('copyId').addEventListener('click',async()=>{
+function saveAccount(account){
+  localStorage.setItem('neosites_account',JSON.stringify(account));
+  savedAccount=account;
+}
+function updateAccountView(){
+  const isAccount=!!(savedAccount&&typeof savedAccount.id==='string'&&typeof savedAccount.username==='string'&&sessionStorage.getItem('neosites_guest')!=='true');
+  settingsButton.hidden=!isAccount;
+  recoveryBanner.hidden=!(isAccount&&!savedAccount.email);
+  document.body.classList.toggle('has-recovery-banner',!recoveryBanner.hidden);
+  if(isAccount){
+    welcomeTitle.textContent='Welcome, '+savedAccount.username;
+    welcomeText.textContent='Your profile is saved in this browser. Keep your NeoSites ID for reference.';
+    userId.textContent=savedAccount.id;
+    idCard.hidden=false;
+  }else{
+    welcomeTitle.textContent="You're in NeoSites";
+    welcomeText.textContent='Guest access is active. This is the starting point for the NeoSites homepage.';
+    idCard.hidden=true;
+  }
+}
+function toHex(bytes){
+  return Array.from(new Uint8Array(bytes),value=>value.toString(16).padStart(2,'0')).join('');
+}
+function fromHex(hex){
+  if(typeof hex!=='string'||hex.length%2!==0||!/^[0-9a-f]+$/i.test(hex))throw new Error('Saved password information is invalid.');
+  return new Uint8Array(hex.match(/.{2}/g).map(value=>parseInt(value,16)));
+}
+async function hashPassword(password,saltHex){
+  if(!crypto.subtle)throw new Error('Password changes require the secure HTTPS version of NeoSites.');
+  const salt=saltHex?fromHex(saltHex):crypto.getRandomValues(new Uint8Array(16));
+  const keyMaterial=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
+  const derived=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},keyMaterial,256);
+  return {salt:toHex(salt),hash:toHex(derived)};
+}
+function sameHash(left,right){
+  if(typeof left!=='string'||typeof right!=='string'||left.length!==right.length)return false;
+  let difference=0;
+  for(let i=0;i<left.length;i++)difference|=left.charCodeAt(i)^right.charCodeAt(i);
+  return difference===0;
+}
+async function verifyCurrentPassword(password){
+  if(!savedAccount||!savedAccount.passwordSalt||!savedAccount.passwordHash)throw new Error('This profile has no password set. Sign in or create the account again first.');
+  const result=await hashPassword(password,savedAccount.passwordSalt);
+  if(!sameHash(result.hash,savedAccount.passwordHash))throw new Error('Current password is incorrect.');
+}
+function openSettings(){
   if(!savedAccount)return;
+  document.getElementById('settingsAccountId').textContent=savedAccount.id||'Not available';
+  document.getElementById('settingsUsername').value=savedAccount.username||'';
+  document.getElementById('settingsEmail').value=savedAccount.email||'';
+  ['usernameStatus','passwordStatus','emailStatus'].forEach(id=>document.getElementById(id).textContent='');
+  settingsBackdrop.hidden=false;
+  document.getElementById('settingsUsername').focus();
+}
+function closeSettings(){settingsBackdrop.hidden=true;}
+settingsButton.addEventListener('click',openSettings);
+document.getElementById('closeSettings').addEventListener('click',closeSettings);
+settingsBackdrop.addEventListener('click',event=>{if(event.target===settingsBackdrop)closeSettings();});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!settingsBackdrop.hidden)closeSettings();});
+
+document.getElementById('usernameForm').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const form=new FormData(event.currentTarget);
+  const nextUsername=String(form.get('username')||'').trim();
+  const password=String(form.get('currentPassword')||'');
+  const status=document.getElementById('usernameStatus');
+  if(nextUsername.length<3||nextUsername.length>24){status.textContent='Username must be 3–24 characters.';return;}
+  const submit=event.currentTarget.querySelector('button[type="submit"]');
+  submit.disabled=true;status.textContent='Checking password…';
+  try{
+    await verifyCurrentPassword(password);
+    saveAccount({...savedAccount,username:nextUsername});
+    updateAccountView();
+    status.textContent='Username updated.';
+    event.currentTarget.reset();
+    document.getElementById('settingsUsername').value=savedAccount.username;
+  }catch(error){status.textContent=error.message||'Username could not be changed.';}
+  finally{submit.disabled=false;}
+});
+
+document.getElementById('passwordForm').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const form=new FormData(event.currentTarget);
+  const currentPassword=String(form.get('currentPassword')||'');
+  const newPassword=String(form.get('newPassword')||'');
+  const confirmPassword=String(form.get('confirmPassword')||'');
+  const status=document.getElementById('passwordStatus');
+  if(newPassword.length<8){status.textContent='New password must be at least 8 characters.';return;}
+  if(newPassword!==confirmPassword){status.textContent='New passwords do not match.';return;}
+  const submit=event.currentTarget.querySelector('button[type="submit"]');
+  submit.disabled=true;status.textContent='Updating password…';
+  try{
+    await verifyCurrentPassword(currentPassword);
+    const next=await hashPassword(newPassword);
+    saveAccount({...savedAccount,passwordSalt:next.salt,passwordHash:next.hash});
+    status.textContent='Password updated.';
+    event.currentTarget.reset();
+  }catch(error){status.textContent=error.message||'Password could not be changed.';}
+  finally{submit.disabled=false;}
+});
+
+document.getElementById('emailForm').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const form=new FormData(event.currentTarget);
+  const email=String(form.get('email')||'').trim().toLowerCase();
+  const password=String(form.get('currentPassword')||'');
+  const status=document.getElementById('emailStatus');
+  if(!email||!event.currentTarget.elements.email.validity.valid){status.textContent='Enter a valid email address.';return;}
+  const submit=event.currentTarget.querySelector('button[type="submit"]');
+  submit.disabled=true;status.textContent='Saving email…';
+  try{
+    await verifyCurrentPassword(password);
+    saveAccount({...savedAccount,email});
+    updateAccountView();
+    status.textContent='Email saved in this browser. It has not been verified.';
+    event.currentTarget.reset();
+    document.getElementById('settingsEmail').value=savedAccount.email;
+  }catch(error){status.textContent=error.message||'Email could not be saved.';}
+  finally{submit.disabled=false;}
+});
+
+let savedAccountCandidate=readAccount();
+savedAccount=savedAccountCandidate;
+updateAccountView();
+document.getElementById('copyId').addEventListener('click',async()=>{
+  if(!savedAccount||!savedAccount.id)return;
   const copyStatus=document.getElementById('copyStatus');
   try{await navigator.clipboard.writeText(savedAccount.id);copyStatus.textContent='ID copied.';}
   catch(error){copyStatus.textContent='Copy is unavailable here. Select the ID to copy it.';}
