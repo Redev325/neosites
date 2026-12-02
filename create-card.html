@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#170609">
+<title>Create a card — NeoSites</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:28px;background:radial-gradient(ellipse at 50% 0%,#65101b 0%,#281016 34%,#0c0c10 76%);color:#f5f5f7;font-family:Inter,ui-sans-serif,system-ui,sans-serif;display:grid;place-items:center}
+.panel{width:min(100%,650px);padding:30px;background:linear-gradient(160deg,#1b1b23f5,#121218f5);border:1px solid #5b2630;border-radius:22px;box-shadow:0 24px 80px #0008}
+.brand{display:flex;align-items:center;gap:13px;margin-bottom:20px}.brand img{width:52px;height:52px;object-fit:contain}.brand strong{font-size:20px}.brand strong span{color:#ff5967}
+h1{font-size:25px;margin:0 0 7px}.intro{margin:0 0 22px;color:#aaaab5;font-size:13px;line-height:1.6}
+label{display:block;margin:0 0 16px;color:#dedee4;font-size:12px;font-weight:750}
+input,textarea{display:block;width:100%;margin-top:8px;padding:13px 14px;background:#101016;border:1px solid #39343e;border-radius:11px;color:#fff;font:inherit;font-size:14px;outline:none}
+textarea{min-height:170px;resize:vertical;line-height:1.55}
+input:focus,textarea:focus{border-color:#f12b3b;box-shadow:0 0 0 3px #f12b3b25}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+button,a.button{display:inline-flex;align-items:center;justify-content:center;border-radius:11px;padding:12px 16px;font:inherit;font-size:13px;font-weight:800;text-decoration:none;cursor:pointer}
+.publish{border:0;background:linear-gradient(100deg,#f12b3b,#ff5967);color:#fff}
+.cancel{border:1px solid #4a3942;background:#21191f;color:#eee}
+.status{min-height:20px;margin:12px 0 0;color:#ff8993;font-size:12px}
+@media(max-width:480px){body{padding:15px}.panel{padding:21px}}
+</style>
+</head>
+<body>
+<main class="panel">
+  <div class="brand"><img src="neositeslogo.png" alt=""><strong>Neo<span>Sites</span></strong></div>
+  <h1>Create a card</h1>
+  <p class="intro">Add a title and description. Your card will appear on the NeoSites homepage and open its own page when selected.</p>
+  <form id="cardForm">
+    <label>Card title
+      <input name="title" type="text" maxlength="70" placeholder="Enter a title" required>
+    </label>
+    <label>Description
+      <textarea name="description" maxlength="2000" placeholder="Write the card description…" required></textarea>
+    </label>
+    <div class="actions">
+      <button class="publish" type="submit">Publish card</button>
+      <a class="button cancel" href="home.html">Cancel</a>
+    </div>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+  </form>
+</main>
+<script>
+const OWNER_ID='NS-0000000000000001';
+function getOwnerAccount(){
+  try{
+    const account=JSON.parse(localStorage.getItem('neosites_account')||'null');
+    if(!account||account.id!==OWNER_ID||sessionStorage.getItem('neosites_guest')==='true')return null;
+    account.role='owner';
+    localStorage.setItem('neosites_account',JSON.stringify(account));
+    return account;
+  }catch(error){return null;}
+}
+const owner=getOwnerAccount();
+if(!owner){
+  document.querySelector('main').innerHTML='<h1>Owner access required</h1><p>This page is only available to the NeoSites owner account.</p><a href="home.html">Return to NeoSites</a>';
+}else{
+  document.getElementById('cardForm').addEventListener('submit',event=>{
+    event.preventDefault();
+    const form=new FormData(event.currentTarget);
+    const title=String(form.get('title')||'').trim();
+    const description=String(form.get('description')||'').trim();
+    const status=document.getElementById('status');
+    if(!title||!description){status.textContent='Please enter both a title and a description.';return;}
+    if(title.length>70||description.length>2000){status.textContent='The title or description is too long.';return;}
+    const bytes=new Uint8Array(12);
+    crypto.getRandomValues(bytes);
+    const id=Array.from(bytes,value=>value.toString(16).padStart(2,'0')).join('');
+    let cards=[];
+    try{
+      const saved=JSON.parse(localStorage.getItem('neosites_cards')||'[]');
+      if(Array.isArray(saved))cards=saved;
+    }catch(error){}
+    cards.push({id,title,description,ownerId:OWNER_ID,createdAt:new Date().toISOString()});
+    try{
+      localStorage.setItem('neosites_cards',JSON.stringify(cards));
+      window.location.href='card.html?id='+encodeURIComponent(id);
+    }catch(error){status.textContent='The card could not be saved in this browser.';}
+  });
+}
+</script>
+</body>
+</html>
