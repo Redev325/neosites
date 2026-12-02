@@ -40,7 +40,7 @@ const idCard=document.getElementById('idCard');
 const userId=document.getElementById('userId');
 let savedAccount=null;
 try{savedAccount=JSON.parse(localStorage.getItem('neosites_account')||'null');}catch(error){savedAccount=null;}
-if(savedAccount&&typeof savedAccount.id==='string'&&typeof savedAccount.username==='string'){
+if(sessionStorage.getItem('neosites_guest')!=='true'&&savedAccount&&typeof savedAccount.id==='string'&&typeof savedAccount.username==='string'){
   welcomeTitle.textContent='Welcome, '+savedAccount.username;
   welcomeText.textContent='Your profile is saved in this browser. Keep your NeoSites ID for reference.';
   userId.textContent=savedAccount.id;
