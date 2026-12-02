@@ -43,31 +43,134 @@ h2{font-size:21px;margin:0 0 7px;letter-spacing:-.5px}.sub{color:var(--muted);fo
     <div class="status" id="status" role="status" aria-live="polite"></div>
     <div class="divider">OR</div>
     <button class="guest" id="guestButton" type="button">Continue as guest <span aria-hidden="true">→</span></button>
-    <p class="note">A NeoSites ID is generated when you create a profile. This static version saves the profile on this device only; secure sign-in across devices is not connected yet.</p>
+    <p class="note">Accounts are saved only in this browser. Passwords are stored as a salted hash, but this static demo is not server-backed and cannot sync accounts across devices.</p>
   </section>
 </main>
 <script>
 const loginTab=document.getElementById('loginTab'),signupTab=document.getElementById('signupTab');
 const loginPanel=document.getElementById('loginPanel'),signupPanel=document.getElementById('signupPanel');
 const status=document.getElementById('status');
-function show(mode){const login=mode==='login';loginTab.setAttribute('aria-selected',String(login));signupTab.setAttribute('aria-selected',String(!login));loginPanel.classList.toggle('hidden',!login);signupPanel.classList.toggle('hidden',login);status.textContent='';}
-loginTab.addEventListener('click',()=>show('login'));signupTab.addEventListener('click',()=>show('signup'));
-loginPanel.addEventListener('submit',event=>{event.preventDefault();status.textContent='Sign-in authentication is not connected yet.';});
-let signupComplete=false;
-function makeUserId(){const bytes=new Uint8Array(8);crypto.getRandomValues(bytes);return 'NS-'+Array.from(bytes,value=>value.toString(16).padStart(2,'0')).join('').toUpperCase();}
-signupPanel.addEventListener('submit',event=>{
+const guestButton=document.getElementById('guestButton');
+function show(mode){
+  const login=mode==='login';
+  loginTab.setAttribute('aria-selected',String(login));
+  signupTab.setAttribute('aria-selected',String(!login));
+  loginPanel.classList.toggle('hidden',!login);
+  signupPanel.classList.toggle('hidden',login);
+  status.textContent='';
+}
+loginTab.addEventListener('click',()=>show('login'));
+signupTab.addEventListener('click',()=>show('signup'));
+
+function makeUserId(){
+  const bytes=new Uint8Array(8);
+  crypto.getRandomValues(bytes);
+  return 'NS-'+Array.from(bytes,value=>value.toString(16).padStart(2,'0')).join('').toUpperCase();
+}
+function toHex(bytes){
+  return Array.from(new Uint8Array(bytes),value=>value.toString(16).padStart(2,'0')).join('');
+}
+function fromHex(hex){
+  if(typeof hex!=='string'||hex.length%2!==0||!/^[0-9a-f]+$/i.test(hex))throw new Error('Invalid account data.');
+  return new Uint8Array(hex.match(/.{2}/g).map(value=>parseInt(value,16)));
+}
+async function hashPassword(password,saltHex){
+  if(!crypto.subtle)throw new Error('Password protection requires the secure HTTPS version of NeoSites.');
+  const salt=saltHex?fromHex(saltHex):crypto.getRandomValues(new Uint8Array(16));
+  const keyMaterial=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
+  const derived=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},keyMaterial,256);
+  return {salt:toHex(salt),hash:toHex(derived)};
+}
+function readAccount(){
+  try{return JSON.parse(localStorage.getItem('neosites_account')||'null');}
+  catch(error){return null;}
+}
+function sameHash(left,right){
+  if(typeof left!=='string'||typeof right!=='string'||left.length!==right.length)return false;
+  let difference=0;
+  for(let i=0;i<left.length;i++)difference|=left.charCodeAt(i)^right.charCodeAt(i);
+  return difference===0;
+}
+
+loginPanel.addEventListener('submit',async event=>{
   event.preventDefault();
-  const username=String(new FormData(signupPanel).get('username')||'').trim();
-  if(!username){status.textContent='Please choose a username.';return;}
-  const account={id:makeUserId(),username,createdAt:new Date().toISOString()};
-  localStorage.setItem('neosites_account',JSON.stringify(account));
-  sessionStorage.removeItem('neosites_guest');
-  signupComplete=true;
-  status.textContent='Your NeoSites ID is '+account.id+'. Profile saved on this device.';
-  const guestButton=document.getElementById('guestButton');
-  guestButton.textContent='Continue to NeoSites →';
+  const form=new FormData(loginPanel);
+  const username=String(form.get('username')||'').trim();
+  const password=String(form.get('password')||'');
+  const account=readAccount();
+  if(!account||typeof account.username!=='string'){
+    status.textContent='No NeoSites profile is saved in this browser. Create an account first.';
+    return;
+  }
+  if(account.username.toLowerCase()!==username.toLowerCase()){
+    status.textContent='That username was not found on this device.';
+    return;
+  }
+  if(!account.passwordSalt||!account.passwordHash){
+    status.textContent='This older profile has no saved password. Create the account again with the same username to set one.';
+    return;
+  }
+  status.textContent='Checking your login…';
+  const submit=loginPanel.querySelector('button[type="submit"]');
+  submit.disabled=true;
+  try{
+    const result=await hashPassword(password,account.passwordSalt);
+    if(!sameHash(result.hash,account.passwordHash)){
+      status.textContent='Incorrect password. Please try again.';
+      return;
+    }
+    sessionStorage.removeItem('neosites_guest');
+    sessionStorage.setItem('neosites_logged_in','true');
+    window.location.href='home.html';
+  }catch(error){
+    status.textContent=error.message||'Login could not be completed.';
+  }finally{
+    submit.disabled=false;
+  }
 });
-document.getElementById('guestButton').addEventListener('click',()=>{
+
+let signupComplete=false;
+signupPanel.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const form=new FormData(signupPanel);
+  const username=String(form.get('username')||'').trim();
+  const password=String(form.get('password')||'');
+  if(username.length<3||username.length>24){
+    status.textContent='Your username must be 3–24 characters long.';
+    return;
+  }
+  if(password.length<8){
+    status.textContent='Your password must be at least 8 characters long.';
+    return;
+  }
+  const submit=signupPanel.querySelector('button[type="submit"]');
+  submit.disabled=true;
+  status.textContent='Creating your account…';
+  try{
+    const previous=readAccount();
+    const sameUser=previous&&typeof previous.username==='string'&&previous.username.toLowerCase()===username.toLowerCase();
+    const passwordData=await hashPassword(password);
+    const account={
+      id:sameUser&&typeof previous.id==='string'?previous.id:makeUserId(),
+      username,
+      passwordSalt:passwordData.salt,
+      passwordHash:passwordData.hash,
+      createdAt:sameUser&&previous.createdAt?previous.createdAt:new Date().toISOString()
+    };
+    localStorage.setItem('neosites_account',JSON.stringify(account));
+    sessionStorage.removeItem('neosites_guest');
+    sessionStorage.setItem('neosites_logged_in','true');
+    signupComplete=true;
+    status.textContent='Account created! Your NeoSites ID is '+account.id+'.';
+    guestButton.textContent='Continue to NeoSites →';
+  }catch(error){
+    status.textContent=error.message||'Your account could not be saved in this browser.';
+  }finally{
+    submit.disabled=false;
+  }
+});
+
+guestButton.addEventListener('click',()=>{
   if(signupComplete)sessionStorage.removeItem('neosites_guest');
   else sessionStorage.setItem('neosites_guest','true');
   window.location.href='home.html';
