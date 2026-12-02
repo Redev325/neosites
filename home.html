@@ -47,8 +47,8 @@ body.has-recovery-banner .settings-trigger{top:66px}
 <body>
 
 <div class="recovery-banner" id="recoveryBanner" hidden>
-  <div><strong>Protect your NeoSites account:</strong> add a recovery email in Settings.
-    <span class="banner-note">Email is saved on this device only for now; it cannot restore an account after browser data is erased.</span>
+  <div><strong>Keep your account details updated:</strong> add an email in Settings.
+    <span class="banner-note">This version saves the email in this browser only; full account recovery is not active yet.</span>
   </div>
 </div>
 <button class="settings-trigger" id="settingsButton" type="button" hidden>⚙ Settings</button>
@@ -92,7 +92,7 @@ body.has-recovery-banner .settings-trigger{top:66px}
       <p class="settings-status" id="passwordStatus" role="status" aria-live="polite"></p>
     </form>
     <form class="settings-form" id="emailForm">
-      <h3>Recovery email</h3>
+      <h3>Account email</h3>
       <label>Email address<input name="email" id="settingsEmail" type="email" autocomplete="email" placeholder="you@example.com" required></label>
       <label>Current password<input name="currentPassword" type="password" autocomplete="current-password" required></label>
       <button class="settings-save" type="submit">Save / change email</button>
