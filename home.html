@@ -1,5 +1,59 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101014"><title>NeoSites</title>
-<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#0c0c10;color:#f5f5f7;font-family:system-ui,sans-serif;display:grid;place-items:center;padding:24px}.wrap{text-align:center;max-width:520px}.wrap img{width:84px;height:84px;object-fit:contain}h1{margin:14px 0 8px}p{color:#aaaab5;line-height:1.6}a{display:inline-block;margin-top:14px;color:#ff8a4c;text-decoration:none;border:1px solid #493126;padding:11px 16px;border-radius:10px}</style></head>
-<body><main class="wrap"><img src="neositeslogo.png" alt="NeoSites logo"><h1>You're in NeoSites</h1><p>Guest access is active. This is the starting point for the NeoSites homepage; the main site content can be added here next.</p><a href="index.html">Back to account screen</a></main></body></html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#170609">
+<title>NeoSites</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#65101b 0%,#281016 34%,#0c0c10 76%);color:#f5f5f7;font-family:Inter,ui-sans-serif,system-ui,sans-serif;display:grid;place-items:center;padding:24px}
+.wrap{width:min(100%,540px);text-align:center;background:linear-gradient(160deg,#1b1b23f5,#121218f5);border:1px solid #3b252c;border-radius:22px;padding:34px;box-shadow:0 24px 80px #0008}
+.wrap img{width:84px;height:84px;object-fit:contain;filter:hue-rotate(-24deg) saturate(1.2) drop-shadow(0 8px 24px #f12b3b55)}
+h1{margin:14px 0 8px}p{color:#aaaab5;line-height:1.6}
+.id-card{margin:22px 0 8px;padding:18px;border:1px solid #5b1d28;border-radius:14px;background:#210b11}
+.id-label{display:block;color:#ff8993;font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px}
+code{font-size:clamp(18px,5vw,24px);font-weight:800;letter-spacing:1.5px;color:#fff}
+button,a{display:inline-block;margin-top:16px;border-radius:10px;padding:11px 16px;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+button{color:#fff;background:linear-gradient(100deg,#f12b3b,#ff5967);border:0}
+a{color:#fff;border:1px solid #5b1d28}
+#copyStatus{min-height:18px;font-size:12px;color:#ff8993}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <img src="neositeslogo.png" alt="NeoSites logo">
+  <h1 id="welcomeTitle">You're in NeoSites</h1>
+  <p id="welcomeText">Guest access is active. This is the starting point for the NeoSites homepage.</p>
+  <section class="id-card" id="idCard" hidden>
+    <span class="id-label">Your NeoSites ID</span>
+    <code id="userId"></code>
+    <div><button id="copyId" type="button">Copy ID</button></div>
+  </section>
+  <p id="copyStatus" role="status" aria-live="polite"></p>
+  <a href="index.html">Back to account screen</a>
+</main>
+<script>
+const welcomeTitle=document.getElementById('welcomeTitle');
+const welcomeText=document.getElementById('welcomeText');
+const idCard=document.getElementById('idCard');
+const userId=document.getElementById('userId');
+let savedAccount=null;
+try{savedAccount=JSON.parse(localStorage.getItem('neosites_account')||'null');}catch(error){savedAccount=null;}
+if(savedAccount&&typeof savedAccount.id==='string'&&typeof savedAccount.username==='string'){
+  welcomeTitle.textContent='Welcome, '+savedAccount.username;
+  welcomeText.textContent='Your profile is saved in this browser. Keep your NeoSites ID for reference.';
+  userId.textContent=savedAccount.id;
+  idCard.hidden=false;
+}else{
+  welcomeText.textContent='Guest access is active. This is the starting point for the NeoSites homepage.';
+}
+document.getElementById('copyId').addEventListener('click',async()=>{
+  if(!savedAccount)return;
+  const copyStatus=document.getElementById('copyStatus');
+  try{await navigator.clipboard.writeText(savedAccount.id);copyStatus.textContent='ID copied.';}
+  catch(error){copyStatus.textContent='Copy is unavailable here. Select the ID to copy it.';}
+});
+</script>
+</body>
+</html>
