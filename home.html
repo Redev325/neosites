@@ -240,6 +240,7 @@ document.getElementById('emailForm').addEventListener('submit',async event=>{
 let savedAccountCandidate=readAccount();
 savedAccount=savedAccountCandidate;
 updateAccountView();
+if(window.location.hash==='#settings'&&savedAccount&&sessionStorage.getItem('neosites_guest')!=='true')openSettings();
 document.getElementById('copyId').addEventListener('click',async()=>{
   if(!savedAccount||!savedAccount.id)return;
   const copyStatus=document.getElementById('copyStatus');
