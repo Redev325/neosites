@@ -19,12 +19,6 @@ h2{font-size:21px;margin:0 0 7px;letter-spacing:-.5px}.sub{color:var(--muted);fo
 </head>
 <body>
 
-<div class="recovery-banner" id="recoveryBanner" hidden>
-  <div><strong>Keep your account details updated:</strong> add an email in Settings.
-    <span class="banner-note">This version saves the email in this browser only; full account recovery is not active yet.</span>
-    <a href="home.html#settings">Open Settings</a>
-  </div>
-</div>
 <main class="shell">
   <header class="brand">
     <img src="neositeslogo.png" alt="NeoSites logo">
@@ -60,14 +54,6 @@ const loginPanel=document.getElementById('loginPanel'),signupPanel=document.getE
 const status=document.getElementById('status');
 const guestButton=document.getElementById('guestButton');
 
-function updateRecoveryBanner(){
-  let account=null;
-  try{account=JSON.parse(localStorage.getItem('neosites_account')||'null');}catch(error){account=null;}
-  const show=!!(account&&typeof account.username==='string'&&!account.email);
-  document.getElementById('recoveryBanner').hidden=!show;
-  document.body.classList.toggle('has-recovery-banner',show);
-}
-updateRecoveryBanner();
 function show(mode){
   const login=mode==='login';
   loginTab.setAttribute('aria-selected',String(login));
@@ -99,8 +85,14 @@ async function hashPassword(password,saltHex){
   return {salt:toHex(salt),hash:toHex(derived)};
 }
 function readAccount(){
-  try{return JSON.parse(localStorage.getItem('neosites_account')||'null');}
-  catch(error){return null;}
+  try{
+    const account=JSON.parse(localStorage.getItem('neosites_account')||'null');
+    if(account&&typeof account==='object'&&Object.prototype.hasOwnProperty.call(account,'email')){
+      delete account.email;
+      localStorage.setItem('neosites_account',JSON.stringify(account));
+    }
+    return account;
+  }catch(error){return null;}
 }
 function sameHash(left,right){
   if(typeof left!=='string'||typeof right!=='string'||left.length!==right.length)return false;
@@ -170,7 +162,6 @@ signupPanel.addEventListener('submit',async event=>{
     const account={
       id:sameUser&&typeof previous.id==='string'?previous.id:makeUserId(),
       username,
-      email:sameUser&&typeof previous.email==='string'?previous.email:'',
       passwordSalt:passwordData.salt,
       passwordHash:passwordData.hash,
       createdAt:sameUser&&previous.createdAt?previous.createdAt:new Date().toISOString()
@@ -181,7 +172,6 @@ signupPanel.addEventListener('submit',async event=>{
     signupComplete=true;
     status.textContent='Account created! Your NeoSites ID is '+account.id+'.';
     guestButton.textContent='Continue to NeoSites →';
-    updateRecoveryBanner();
   }catch(error){
     status.textContent=error.message||'Your account could not be saved in this browser.';
   }finally{
