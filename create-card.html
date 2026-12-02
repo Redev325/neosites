@@ -47,7 +47,20 @@ const OWNER_ID='NS-0000000000000001';
 function getOwnerAccount(){
   try{
     const account=JSON.parse(localStorage.getItem('neosites_account')||'null');
-    if(!account||account.id!==OWNER_ID||account.role!=='owner'||sessionStorage.getItem('neosites_guest')==='true'||sessionStorage.getItem('neosites_logged_in')!=='true')return null;
+    if(!account||typeof account!=='object')return null;
+
+    // Keep the one-time migration consistent with the homepage.
+    if(account.id==='NS-23090216E8E073DC')account.id=OWNER_ID;
+
+    // The exact owner ID is the authority; the separate role/session flags
+    // must not disagree with the homepage and accidentally lock the owner out.
+    if(account.id!==OWNER_ID){
+      if(account.role==='owner')delete account.role;
+      localStorage.setItem('neosites_account',JSON.stringify(account));
+      return null;
+    }
+    if(sessionStorage.getItem('neosites_guest')==='true')return null;
+
     account.role='owner';
     localStorage.setItem('neosites_account',JSON.stringify(account));
     return account;
@@ -55,7 +68,10 @@ function getOwnerAccount(){
 }
 const owner=getOwnerAccount();
 if(!owner){
-  document.querySelector('main').innerHTML='<h1>Owner access required</h1><p>This page is only available to the NeoSites owner account.</p><a href="home.html">Return to NeoSites</a>';
+  const guestMode=sessionStorage.getItem('neosites_guest')==='true';
+  document.querySelector('main').innerHTML=guestMode
+    ? '<h1>Sign in as the owner</h1><p>Guest mode is active. Return to the account screen and log in as NS-0000000000000001 to create cards.</p><a href="index.html">Go to login</a>'
+    : '<h1>Owner access required</h1><p>This page is only available to NS-0000000000000001.</p><a href="home.html">Return to NeoSites</a>';
 }else{
   document.getElementById('cardForm').addEventListener('submit',event=>{
     event.preventDefault();
