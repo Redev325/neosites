@@ -40,6 +40,7 @@ a{color:#fff;border:1px solid #5b1d28}
 .settings-save{margin:4px 0 0;padding:10px 14px;background:linear-gradient(100deg,#f12b3b,#ff5967);border:0;color:#fff}
 .settings-status{min-height:17px;margin:8px 0 0;color:#ff8993;font-size:12px}
 @media(max-width:600px){.settings-trigger{right:12px;top:14px}.settings-panel{padding:19px}.wrap{margin-top:42px}}
+.owner-tag{display:inline-flex;align-items:center;vertical-align:middle;margin-left:9px;padding:4px 9px;border:1px solid #a92d3d;border-radius:999px;background:linear-gradient(100deg,#6f111d,#b51d31);color:#fff;font-size:10px;font-weight:900;letter-spacing:1.3px;line-height:1.2;box-shadow:0 0 16px #f12b3b38}.owner-tag[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -48,6 +49,7 @@ a{color:#fff;border:1px solid #5b1d28}
 <main class="wrap">
   <img src="neositeslogo.png" alt="NeoSites logo">
   <h1 id="welcomeTitle">You're in NeoSites</h1>
+  <span class="owner-tag" id="ownerTag" hidden>OWNER</span>
   <p id="welcomeText">Guest access is active. This is the starting point for the NeoSites homepage.</p>
   <section class="id-card" id="idCard" hidden>
     <span class="id-label">Your NeoSites ID</span>
@@ -106,6 +108,12 @@ function readAccount(){
         account.id='NS-0000000000000001';
         changed=true;
       }
+      if(account.id==='NS-0000000000000001'){
+        if(account.role!=='owner'){account.role='owner';changed=true;}
+      }else if(account.role==='owner'){
+        delete account.role;
+        changed=true;
+      }
       if(Object.prototype.hasOwnProperty.call(account,'email')){
         delete account.email;
         changed=true;
@@ -123,6 +131,8 @@ function saveAccount(account){
 function updateAccountView(){
   const isAccount=!!(savedAccount&&typeof savedAccount.id==='string'&&typeof savedAccount.username==='string'&&sessionStorage.getItem('neosites_guest')!=='true');
   settingsButton.hidden=!isAccount;
+  const ownerTag=document.getElementById('ownerTag');
+  ownerTag.hidden=!(isAccount&&savedAccount.id==='NS-0000000000000001'&&savedAccount.role==='owner');
   if(isAccount){
     welcomeTitle.textContent='Welcome, '+savedAccount.username;
     welcomeText.textContent='Your profile is saved in this browser. Keep your NeoSites ID for reference.';
