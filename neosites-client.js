@@ -127,9 +127,11 @@
 
   async function ensureCommentIdentity() {
     const user = await currentUser();
+    if (user && user.is_anonymous) return user;
+    if (user && await isOwner()) return user;
     if (user) {
-      if (user.is_anonymous || !(await isOwner())) return user;
-      return user;
+      const { error: signOutError } = await client.auth.signOut();
+      if (signOutError) throw signOutError;
     }
     const { data, error } = await client.auth.signInAnonymously();
     if (error) throw error;
