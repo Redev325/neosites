@@ -155,6 +155,90 @@
     return rows;
   }
 
+  async function isWalmartRole(userId) {
+    const targetId = userId || await currentUserId();
+    if (!targetId) return false;
+    const { data, error } = await client
+      .from('neosites_walmart_roles')
+      .select('user_id')
+      .eq('user_id', targetId)
+      .maybeSingle();
+    if (error) throw error;
+    return !!data;
+  }
+
+  async function listWalmartRoles() {
+    const { data, error } = await client
+      .from('neosites_walmart_roles')
+      .select('user_id,granted_by,created_at')
+      .order('created_at', { ascending: true });
+    if (error) throw error;
+
+    const rows = data || [];
+    if (rows.length && await isOwner()) {
+      const ids = rows.map(row => row.user_id);
+      const { data: identities, error: identityError } = await client
+        .from('neosites_user_ids')
+        .select('user_id,neo_id,display_name')
+        .in('user_id', ids);
+      if (identityError) throw identityError;
+      const identityByUser = new Map((identities || []).map(item => [item.user_id, item]));
+      return rows.map(row => ({
+        ...row,
+        neo_id: identityByUser.get(row.user_id)?.neo_id || '',
+        display_name: identityByUser.get(row.user_id)?.display_name || 'Walmart member'
+      }));
+    }
+
+    return rows;
+  }
+
+  async function grantWalmartRoleByNeoId(neoId) {
+    if (!(await isOwner())) {
+      throw new Error('Only the NeoSites owner can assign the Walmart role.');
+    }
+    const normalized = String(neoId || '').trim().toUpperCase();
+    if (!/^NS-[0-9A-F]{16}$/.test(normalized)) {
+      throw new Error('Enter a valid NeoSites ID, such as NS-1234567890ABCDEF.');
+    }
+
+    const { data: identity, error: lookupError } = await client
+      .from('neosites_user_ids')
+      .select('user_id,neo_id,display_name')
+      .eq('neo_id', normalized)
+      .maybeSingle();
+    if (lookupError) throw lookupError;
+    if (!identity) {
+      throw new Error('No registered account was found for that ID. The user must log in to NeoSites once so their server-issued ID is registered.');
+    }
+
+    const ownerId = await currentUserId();
+    if (identity.user_id === ownerId) {
+      throw new Error('The site owner already has the OWNER role.');
+    }
+
+    const { error } = await client
+      .from('neosites_walmart_roles')
+      .insert({ user_id: identity.user_id, granted_by: ownerId });
+    if (error) {
+      if (error.code === '23505') throw new Error('This user already has the Walmart role.');
+      throw error;
+    }
+    return identity;
+  }
+
+  async function revokeWalmartRole(userId) {
+    if (!(await isOwner())) {
+      throw new Error('Only the NeoSites owner can revoke the Walmart role.');
+    }
+    const targetId = String(userId || '').trim();
+    const { error } = await client
+      .from('neosites_walmart_roles')
+      .delete()
+      .eq('user_id', targetId);
+    if (error) throw error;
+  }
+
   async function grantAdminByNeoId(neoId) {
     if (!(await isOwner())) {
       throw new Error('Only the NeoSites owner can grant admin status.');
@@ -310,6 +394,10 @@
     grantAdmin,
     grantAdminByNeoId,
     revokeAdmin,
+    isWalmartRole,
+    listWalmartRoles,
+    grantWalmartRoleByNeoId,
+    revokeWalmartRole,
     signInOwner,
     signOut,
     createCard,
