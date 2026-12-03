@@ -41,6 +41,8 @@ h1{font-size:clamp(25px,5vw,36px);letter-spacing:-.8px;margin:0 0 22px;overflow-
 .comment-form button{justify-self:start;padding:10px 14px;border:0;border-radius:9px;background:linear-gradient(100deg,#f12b3b,#ff5967);color:#fff;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
 .comment-form button:disabled{opacity:.6;cursor:wait}
 .comment-admin-tag{display:inline-flex;align-items:center;margin-left:7px;padding:3px 7px;border:1px solid #a92d3d;border-radius:999px;background:linear-gradient(100deg,#6f111d,#b51d31);color:#fff;font-size:9px;font-weight:900;letter-spacing:.8px;line-height:1.2}
+.comment-walmart-badge{display:inline-block;position:relative;width:74px;height:23px;overflow:hidden;vertical-align:middle;margin-left:7px;border-radius:999px;flex:none}
+.comment-walmart-badge img{position:absolute;display:block;width:185%!important;max-width:none!important;height:auto!important;left:-42%;top:-170%;margin:0!important;padding:0!important;object-fit:initial!important}
 .comment-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
 .comment-action{margin:0;padding:6px 9px;border:1px solid #67303a;border-radius:8px;background:#2a141b;color:#ffb4bc;font:inherit;font-size:11px;font-weight:800;cursor:pointer}
 .comment-action:hover,.comment-action:focus-visible{border-color:#ff5967;background:#431923;outline:none}
@@ -192,14 +194,16 @@ async function loadComments(){
   empty.hidden=true;
   status.textContent='Loading comments…';
   try{
-    const [comments,admins,currentUserId,isOwner,isAdmin]=await Promise.all([
+    const [comments,admins,walmartRoles,currentUserId,isOwner,isAdmin]=await Promise.all([
       window.NeoSitesDB.listComments(cardId),
       window.NeoSitesDB.listAdmins(),
+      window.NeoSitesDB.listWalmartRoles(),
       window.NeoSitesDB.currentUserId(),
       window.NeoSitesDB.isOwner(),
       window.NeoSitesDB.isAdmin()
     ]);
     const adminIds=new Set(admins.map(admin=>admin.user_id));
+    const walmartIds=new Set(walmartRoles.map(member=>member.user_id));
     for(const comment of comments){
       const item=document.createElement('article');
       item.className='comment-item';
@@ -214,6 +218,16 @@ async function loadComments(){
         tag.className='comment-admin-tag';
         tag.textContent='ADMIN';
         authorWrap.append(tag);
+      }
+      if(walmartIds.has(comment.author_user_id)){
+        const walmartBadge=document.createElement('span');
+        walmartBadge.className='comment-walmart-badge';
+        const walmartImage=document.createElement('img');
+        walmartImage.src='Walmartbadge.png';
+        walmartImage.alt='Walmart role';
+        walmartImage.title='Walmart role';
+        walmartBadge.append(walmartImage);
+        authorWrap.append(walmartBadge);
       }
       const time=document.createElement('time');
       time.dateTime=comment.created_at;
