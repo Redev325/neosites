@@ -507,18 +507,49 @@ loadPage();
   if(!canvas)return;
   const ctx=canvas.getContext('2d');
   if(!ctx)return;
-  let width=0,height=0,dpr=1,stars=[],frame=0;
+  let width=0,height=0,dpr=1,stars=[],lastTime=0,rafId=0;
   const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const makeStars=()=>{
     const count=Math.min(150,Math.max(65,Math.floor(width*height/10500)));
     stars=Array.from({length:count},()=>({
       x:Math.random()*width,y:Math.random()*height,
       r:.35+Math.random()*1.35,
-      a:.2+Math.random()*.7,
+      a:.28+Math.random()*.72,
       phase:Math.random()*Math.PI*2,
-      speed:.003+Math.random()*.012,
-      drift:(Math.random()-.5)*.08
+      twinkleSpeed:.6+Math.random()*.8,
+      vx:(Math.random()-.5)*30,
+      vy:(Math.random()-.5)*18
     }));
+  };
+  const draw=(timestamp=performance.now())=>{
+    const deltaMs=lastTime?Math.min(40,Math.max(0,timestamp-lastTime)):16;
+    lastTime=timestamp;
+    ctx.clearRect(0,0,width,height);
+    const glow=ctx.createRadialGradient(width*.5,height*.45,0,width*.5,height*.45,Math.max(width,height)*.72);
+    glow.addColorStop(0,'rgba(150,10,48,.14)');
+    glow.addColorStop(.55,'rgba(105,8,38,.055)');
+    glow.addColorStop(1,'rgba(5,3,9,0)');
+    ctx.fillStyle=glow;ctx.fillRect(0,0,width,height);
+    for(const star of stars){
+      const twinkle=reduced?1:(.52+.48*Math.sin(timestamp*.001*star.twinkleSpeed+star.phase));
+      const alpha=star.a*twinkle;
+      ctx.beginPath();
+      ctx.fillStyle='rgba(255,190,210,'+alpha+')';
+      ctx.shadowBlur=star.r>1.1?10:5;
+      ctx.shadowColor='rgba(255,45,92,.9)';
+      ctx.arc(star.x,star.y,star.r,0,Math.PI*2);
+      ctx.fill();
+      if(!reduced){
+        star.x+=star.vx*deltaMs/1000;
+        star.y+=star.vy*deltaMs/1000;
+        if(star.x<-3)star.x=width+3;
+        if(star.x>width+3)star.x=-3;
+        if(star.y<-3)star.y=height+3;
+        if(star.y>height+3)star.y=-3;
+      }
+    }
+    ctx.shadowBlur=0;
+    if(!reduced)rafId=requestAnimationFrame(draw);
   };
   const resize=()=>{
     dpr=Math.min(window.devicePixelRatio||1,1.6);
@@ -526,31 +557,23 @@ loadPage();
     canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
     canvas.style.width=width+'px';canvas.style.height=height+'px';
     ctx.setTransform(dpr,0,0,dpr,0,0);
-    makeStars();draw();
+    makeStars();lastTime=0;
+    if(rafId){cancelAnimationFrame(rafId);rafId=0;}
+    if(reduced)draw(performance.now());
+    else rafId=requestAnimationFrame(draw);
   };
-  const draw=()=>{
-    ctx.clearRect(0,0,width,height);
-    const glow=ctx.createRadialGradient(width*.5,height*.45,0,width*.5,height*.45,Math.max(width,height)*.72);
-    glow.addColorStop(0,'rgba(130,12,43,.10)');
-    glow.addColorStop(.55,'rgba(92,10,36,.045)');
-    glow.addColorStop(1,'rgba(5,3,9,0)');
-    ctx.fillStyle=glow;ctx.fillRect(0,0,width,height);
-    for(const star of stars){
-      const twinkle=reduced?1:(.58+.42*Math.sin(frame*star.speed+star.phase));
-      const alpha=star.a*twinkle;
-      ctx.beginPath();
-      ctx.fillStyle='rgba(255,190,205,'+alpha+')';
-      ctx.shadowBlur=star.r>1.1?9:4;
-      ctx.shadowColor='rgba(255,45,92,.8)';
-      ctx.arc(star.x,star.y,star.r,0,Math.PI*2);
-      ctx.fill();
-      if(!reduced){star.x+=star.drift; if(star.x<0)star.x=width;if(star.x>width)star.x=0;}
+  const handleVisibility=()=>{
+    if(reduced)return;
+    if(document.hidden){
+      if(rafId)cancelAnimationFrame(rafId);
+      rafId=0;
+    }else if(!rafId){
+      lastTime=0;
+      rafId=requestAnimationFrame(draw);
     }
-    ctx.shadowBlur=0;
-    frame++;
-    if(!reduced)requestAnimationFrame(draw);
   };
   window.addEventListener('resize',resize,{passive:true});
+  document.addEventListener('visibilitychange',handleVisibility);
   resize();
 })();
 </script>
