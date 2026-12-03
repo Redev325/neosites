@@ -8,13 +8,21 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;padding:28px;background:radial-gradient(ellipse at 50% 0%,#65101b 0%,#281016 34%,#0c0c10 76%);color:#f5f5f7;font-family:Inter,ui-sans-serif,system-ui,sans-serif;display:grid;place-items:center}
-.panel{width:min(100%,760px);padding:clamp(22px,5vw,42px);background:linear-gradient(160deg,#1b1b23f5,#121218f5);border:1px solid #5b2630;border-radius:22px;box-shadow:0 24px 80px #0008}
+.panel{width:min(100%,900px);padding:clamp(22px,5vw,42px);background:linear-gradient(160deg,#1b1b23f5,#121218f5);border:1px solid #5b2630;border-radius:22px;box-shadow:0 24px 80px #0008}
 .brand{display:flex;align-items:center;gap:12px;margin-bottom:28px}.brand img{width:48px;height:48px;object-fit:contain}.brand strong{font-size:19px}.brand strong span{color:#ff5967}
-h1{font-size:clamp(25px,5vw,36px);letter-spacing:-.8px;margin:0 0 18px;overflow-wrap:anywhere}
-.description{color:#d1cdd3;font-size:16px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
+h1{font-size:clamp(25px,5vw,36px);letter-spacing:-.8px;margin:0 0 22px;overflow-wrap:anywhere}
+.description{color:#d1cdd3;font-size:16px;line-height:1.8;overflow-wrap:anywhere;min-width:0}
+.description h1,.description h2,.description h3{color:#fff;line-height:1.3;letter-spacing:-.4px;margin:1.2em 0 .5em}
+.description h1{font-size:2em}.description h2{font-size:1.65em}.description h3{font-size:1.3em}
+.description p{margin:.8em 0}
+.description a{color:#ff8993;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.description img{display:block;max-width:100%;height:auto;max-height:760px;object-fit:contain;border-radius:12px;margin:18px auto}
+.description ul,.description ol{padding-left:28px}
+.description blockquote{margin:18px 0;padding:12px 18px;border-left:3px solid #f12b3b;background:#21151a;color:#e0d6dc;border-radius:0 9px 9px 0}
+.description hr{border:0;border-top:1px solid #65313b;margin:24px 0}
 .meta{color:#898590;font-size:11px;margin-top:28px;padding-top:16px;border-top:1px solid #35242b}
-a{display:inline-flex;margin-top:24px;padding:11px 15px;border:1px solid #74313b;border-radius:10px;color:#fff;text-decoration:none;font-size:13px;font-weight:800}
-a:hover{border-color:#ff5967}
+.back-link{display:inline-flex;margin-top:24px;padding:11px 15px;border:1px solid #74313b;border-radius:10px;color:#fff;text-decoration:none;font-size:13px;font-weight:800}
+.back-link:hover{border-color:#ff5967}
 </style>
 </head>
 <body>
@@ -25,7 +33,7 @@ a:hover{border-color:#ff5967}
     <div class="description" id="cardDescription"></div>
     <p class="meta" id="cardMeta"></p>
   </article>
-  <a href="home.html">← Back to NeoSites</a>
+  <a class="back-link" href="home.html">← Back to NeoSites</a>
 </main>
 <script>
 const params=new URLSearchParams(window.location.search);
@@ -36,10 +44,52 @@ try{
   if(Array.isArray(stored))cards=stored;
 }catch(error){}
 const card=cards.find(item=>item&&item.id===cardId);
+function safeUrl(value,allowMailto=false){
+  try{
+    const url=new URL(value,window.location.href);
+    const protocols=allowMailto?['https:','http:','mailto:']:['https:','http:'];
+    return protocols.includes(url.protocol)?url.href:null;
+  }catch(error){return null;}
+}
+function cleanRichHtml(source){
+  const parsed=new DOMParser().parseFromString(String(source||''),'text/html');
+  const allowed=new Set(['P','BR','H1','H2','H3','STRONG','B','EM','I','U','S','DEL','UL','OL','LI','BLOCKQUOTE','HR','A','IMG']);
+  const blocked=new Set(['SCRIPT','STYLE','IFRAME','OBJECT','EMBED','SVG','MATH','TEMPLATE','FORM','INPUT','BUTTON','VIDEO','AUDIO']);
+  function copyNode(node,parent){
+    if(node.nodeType===Node.TEXT_NODE){parent.append(document.createTextNode(node.nodeValue||''));return;}
+    if(node.nodeType!==Node.ELEMENT_NODE)return;
+    const tag=node.tagName;
+    if(blocked.has(tag))return;
+    if(!allowed.has(tag)){for(const child of [...node.childNodes])copyNode(child,parent);return;}
+    const clean=document.createElement(tag.toLowerCase());
+    if(tag==='A'){
+      const href=safeUrl(node.getAttribute('href')||'',true);
+      if(!href){for(const child of [...node.childNodes])copyNode(child,parent);return;}
+      clean.href=href;clean.target='_blank';clean.rel='noopener noreferrer nofollow';
+    }
+    if(tag==='IMG'){
+      const src=safeUrl(node.getAttribute('src')||'');
+      if(!src)return;
+      clean.src=src;clean.alt=(node.getAttribute('alt')||'').slice(0,300);clean.loading='lazy';clean.referrerPolicy='no-referrer';
+    }
+    for(const child of [...node.childNodes])copyNode(child,clean);
+    parent.append(clean);
+  }
+  const output=document.createElement('div');
+  for(const child of [...parsed.body.childNodes])copyNode(child,output);
+  return output;
+}
 if(card){
   document.title=card.title+' — NeoSites';
   document.getElementById('cardTitle').textContent=card.title;
-  document.getElementById('cardDescription').textContent=card.description;
+  const content=document.getElementById('cardDescription');
+  if(typeof card.contentHtml==='string'&&card.contentHtml){
+    content.append(cleanRichHtml(card.contentHtml));
+  }else{
+    const paragraph=document.createElement('p');
+    paragraph.textContent=card.description||'';
+    content.append(paragraph);
+  }
   document.getElementById('cardMeta').textContent='Published on '+new Date(card.createdAt||Date.now()).toLocaleDateString();
 }else{
   document.getElementById('cardContent').innerHTML='<h1>Card not found</h1><p class="description">This card is not saved in this browser. Cards currently stay in the browser where they were created.</p>';
