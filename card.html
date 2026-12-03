@@ -238,7 +238,7 @@ async function loadComments(){
       body.textContent=comment.body;
       item.append(meta,body);
 
-      const canDelete=isOwner||isAdmin||comment.author_user_id===currentUserId;
+      const canDelete=isOwner||isAdmin||walmartIds.has(currentUserId)||comment.author_user_id===currentUserId;
       const canPromote=isOwner&&!adminIds.has(comment.author_user_id);
       if(canDelete||canPromote){
         const actions=document.createElement('div');
