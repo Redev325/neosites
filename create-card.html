@@ -37,11 +37,14 @@ button.action,a.button{display:inline-flex;align-items:center;justify-content:ce
 .cancel{border:1px solid #4a3942;background:#21191f;color:#eee}
 .status{min-height:20px;margin:12px 0 0;color:#ff8993;font-size:12px}
 @media(max-width:520px){body{padding:15px}.panel{padding:20px}.editor{min-height:260px}.tool{padding:8px}}
+
+.wordmark-crop{display:inline-block;position:relative;width:4.7em;height:1.38em;overflow:hidden;vertical-align:middle;flex:none;line-height:1}
+.wordmark-crop img{position:absolute;display:block;width:148.5%!important;max-width:none!important;height:auto!important;left:-31.2%;top:-135.1%;margin:0!important;padding:0!important;object-fit:initial!important}
 </style>
 </head>
 <body>
 <main class="panel">
-  <div class="brand"><img src="neositeslogo.png" alt=""><strong>Neo<span>Sites</span></strong></div>
+  <div class="brand"><img src="neositeslogo.png" alt=""><strong><span class="wordmark-crop"><img src="Neositewordlogo.png" alt="NeoSites"></span></strong></div>
   <h1>Create a card</h1>
   <p class="intro">Build a full page for your card. Add formatted text, headings, links, images, lists and quotes.</p>
   <form id="cardForm">
