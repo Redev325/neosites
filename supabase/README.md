@@ -1,21 +1,22 @@
 # NeoSites Supabase setup
 
-This folder contains the database migration for shared NeoSites cards and comments.
+This folder contains the database migration for shared NeoSites cards and public comments.
 
 ## What it sets up
 
-- Public read access for published cards and their comments.
-- Authenticated visitors can post comments using Supabase Anonymous Auth (no email form is needed).
-- Only the single account configured in `neosites_site_settings.owner_user_id` can create, edit, or delete cards.
-- Comment authors can delete their own comments; the configured site owner can moderate comments.
-- Row Level Security (RLS) enforces permissions in the database, not just in browser JavaScript.
+- Everyone, including signed-out guests, can read published cards and comments.
+- Visitors can comment through Supabase Anonymous Auth without entering an email address or password.
+- Only the single permanent Supabase Auth identity configured as the NeoSites owner can create, edit, or delete cards.
+- Comment authors can delete their own comments; the configured owner can moderate comments.
+- Row Level Security (RLS) enforces permissions in the database. The localStorage value `NS-0000000000000001` is not used as a security credential.
 
-## Remaining project setup
+## Setup steps
 
-1. Create or connect a Supabase project.
-2. Enable **Anonymous Sign-Ins** in Supabase Authentication settings so guest visitors can post comments without an email address.
-3. Create the NeoSites owner as a Supabase Auth user. This is a backend identity; it does not add an email field to the NeoSites account form.
-4. Set that Auth user's UUID as the one allowed owner by running this in the SQL Editor:
+1. Create a Supabase project in the chosen organization.
+2. In Supabase Authentication settings, enable **Anonymous Sign-Ins** so guests can comment without an email address. Supabase anonymous users are temporary to that browser/device; they cannot recover the same identity after clearing browser data or signing out.
+3. Create a permanent Auth identity for the NeoSites owner using a provider you control. This is separate from the public NeoSites username/password form; the site does not need to add an email field for visitors.
+4. Apply `migrations/20261202190000_shared_cards_comments.sql`.
+5. In the SQL Editor, set the permanent owner's Auth UUID:
 
 ```sql
 insert into public.neosites_site_settings (singleton, owner_user_id)
@@ -25,7 +26,11 @@ do update set owner_user_id = excluded.owner_user_id,
               updated_at = now();
 ```
 
-5. Apply `migrations/20261202190000_shared_cards_comments.sql`.
-6. Add the project's URL and publishable (anon) key to the public site configuration. Never put a Supabase `service_role` or secret key in GitHub Pages.
+6. Add the project's URL and publishable key to the public site client configuration. Never put a Supabase `service_role` or secret key in GitHub Pages.
 
-The owner UUID should be created and configured from the trusted Supabase dashboard/management connection. Do not identify the owner by a localStorage ID: browser storage can be edited by visitors and is not a security boundary.
+## Security notes
+
+- The owner is checked against a server-side row protected by RLS, not against editable browser storage or user metadata.
+- The owner lookup function is in the non-exposed `private` schema and uses `SECURITY INVOKER`.
+- Anonymous visitors can insert comments only for themselves; the client uses Supabase Anonymous Auth to obtain their user ID.
+- Enable CAPTCHA or Turnstile for anonymous sign-ins before opening comments to the public, and review Supabase Auth rate limits.
