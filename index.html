@@ -148,7 +148,7 @@ loginPanel.addEventListener('submit',async event=>{
       return;
     }
     if(account.id!=='NS-0000000000000001'){
-      const identity=await window.NeoSitesDB.ensureNeoIdentity(username,false);
+      const identity=await window.NeoSitesDB.ensureNeoIdentity(username,false,!sameUser);
       account.id=identity.neoId;
       localStorage.setItem('neosites_account',JSON.stringify(account));
     }
