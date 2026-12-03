@@ -171,8 +171,8 @@ function renderCard(){
     window.NeoSitesDB.isOwner().then(value=>{deleteButton.hidden=!value;}).catch(()=>{deleteButton.hidden=true;});
   }
   deleteButton.onclick=deleteCurrentCard;
-  document.getElementById('commentsSection').hidden=false;
-  loadComments();
+  document.getElementById('commentsSection').hidden=!card._shared;
+  if(card._shared)loadComments();
 }
 
 async function loadComments(){
