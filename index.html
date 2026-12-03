@@ -51,6 +51,8 @@ h2{font-size:21px;margin:0 0 7px;letter-spacing:-.5px}.sub{color:var(--muted);fo
     <p class="note">Accounts are saved only in this browser. Passwords are stored as a salted hash, but this static demo is not server-backed and cannot sync accounts across devices.</p>
   </section>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="neosites-client.js"></script>
 <script>
 const loginTab=document.getElementById('loginTab'),signupTab=document.getElementById('signupTab');
 const loginPanel=document.getElementById('loginPanel'),signupPanel=document.getElementById('signupPanel');
@@ -145,6 +147,11 @@ loginPanel.addEventListener('submit',async event=>{
       status.textContent='Incorrect password. Please try again.';
       return;
     }
+    if(account.id!=='NS-0000000000000001'){
+      const identity=await window.NeoSitesDB.ensureNeoIdentity(username,false);
+      account.id=identity.neoId;
+      localStorage.setItem('neosites_account',JSON.stringify(account));
+    }
     sessionStorage.removeItem('neosites_guest');
     sessionStorage.setItem('neosites_logged_in','true');
     window.location.href='home.html';
@@ -175,11 +182,14 @@ signupPanel.addEventListener('submit',async event=>{
   try{
     const previous=readAccount();
     const sameUser=previous&&typeof previous.username==='string'&&previous.username.toLowerCase()===username.toLowerCase();
+    if(sameUser&&previous.id==='NS-0000000000000001'){
+      throw new Error('The owner profile cannot be recreated from public signup. Log in with the existing owner profile instead.');
+    }
+    const identity=await window.NeoSitesDB.ensureNeoIdentity(username,false);
     const passwordData=await hashPassword(password);
     const account={
-      id:sameUser&&typeof previous.id==='string'?previous.id:makeUserId(),
+      id:identity.neoId,
       username,
-      ...(sameUser&&previous.id==='NS-0000000000000001'?{role:'owner'}:{}),
       passwordSalt:passwordData.salt,
       passwordHash:passwordData.hash,
       createdAt:sameUser&&previous.createdAt?previous.createdAt:new Date().toISOString()
