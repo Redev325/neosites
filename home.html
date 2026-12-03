@@ -457,7 +457,7 @@ function updateAccountView(){
   const isOwner=isAccount&&savedAccount.id==='NS-0000000000000001';
   ownerTag.hidden=!isOwner;
   const accountAdminTag=document.getElementById('accountAdminTag');
-  accountAdminTag.hidden=!isDatabaseAdmin;
+  accountAdminTag.hidden=!(isDatabaseAdmin||(isOwner&&isDatabaseOwner));
   document.getElementById('accountWalmartBadge').hidden=!(isAccount&&isDatabaseWalmart);
   document.getElementById('ownerDbAccess').hidden=!isOwner;
   document.getElementById('adminManagement').hidden=!(isOwner&&isDatabaseOwner);
