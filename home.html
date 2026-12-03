@@ -86,6 +86,9 @@ a{color:#fff;border:1px solid #5b1d28}
 .owner-db-sql{display:block;width:100%;min-height:74px;margin-top:10px;padding:9px;border:1px solid #4d343c;border-radius:8px;background:#0d0d12;color:#ffcad0;font:11px/1.5 ui-monospace,monospace;overflow-wrap:anywhere}
 .owner-db-sql[hidden]{display:none!important}
 
+
+.wordmark-crop{display:inline-block;position:relative;width:4.7em;height:1.38em;overflow:hidden;vertical-align:middle;flex:none;line-height:1}
+.wordmark-crop img{position:absolute;display:block;width:148.5%!important;max-width:none!important;height:auto!important;left:-31.2%;top:-135.1%;margin:0!important;padding:0!important;object-fit:initial!important}
 </style>
 </head>
 <body>
@@ -93,7 +96,7 @@ a{color:#fff;border:1px solid #5b1d28}
 <button class="settings-trigger" id="settingsButton" type="button" hidden>⚙ Settings</button>
 <main class="wrap">
   <img src="neositeslogo.png" alt="NeoSites logo">
-  <h1 id="welcomeTitle">You're in NeoSites</h1>
+  <h1 id="welcomeTitle">You're in <span class="wordmark-crop"><img src="Neositewordlogo.png" alt="NeoSites"></span></h1>
   <span class="owner-tag" id="ownerTag" hidden>OWNER</span>
   <span class="home-admin-tag" id="accountAdminTag" hidden>ADMIN</span>
   <p id="welcomeText">Guest access is active. This is the starting point for the NeoSites homepage.</p>
@@ -349,7 +352,14 @@ function updateAccountView(){
     userId.textContent=savedAccount.id;
     idCard.hidden=false;
   }else{
-    welcomeTitle.textContent="You're in NeoSites";
+    welcomeTitle.replaceChildren(document.createTextNode("You're in "));
+    const guestWordmark=document.createElement('span');
+    guestWordmark.className='wordmark-crop';
+    const guestWordmarkImage=document.createElement('img');
+    guestWordmarkImage.src='Neositewordlogo.png';
+    guestWordmarkImage.alt='NeoSites';
+    guestWordmark.append(guestWordmarkImage);
+    welcomeTitle.append(guestWordmark);
     welcomeText.textContent='Guest access is active. This is the starting point for the NeoSites homepage.';
     idCard.hidden=true;
   }
