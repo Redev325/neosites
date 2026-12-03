@@ -73,8 +73,14 @@
     return !!(data && data.owner_user_id === user.id);
   }
 
-  async function ensureNeoIdentity(displayName, preserveOwner = false) {
+  async function ensureNeoIdentity(displayName, preserveOwner = false, forceNew = false) {
     let user = await currentUser();
+
+    if (user && user.is_anonymous && forceNew) {
+      const { error: signOutError } = await client.auth.signOut();
+      if (signOutError) throw signOutError;
+      user = null;
+    }
 
     if (user && !user.is_anonymous) {
       const owner = await isOwner();
