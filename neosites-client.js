@@ -218,9 +218,6 @@
     }
 
     const ownerId = await currentUserId();
-    if (identity.user_id === ownerId) {
-      throw new Error('The site owner already has the OWNER role.');
-    }
 
     const { error } = await client
       .from('neosites_walmart_roles')
