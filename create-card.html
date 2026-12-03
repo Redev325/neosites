@@ -8,35 +8,69 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;padding:28px;background:radial-gradient(ellipse at 50% 0%,#65101b 0%,#281016 34%,#0c0c10 76%);color:#f5f5f7;font-family:Inter,ui-sans-serif,system-ui,sans-serif;display:grid;place-items:center}
-.panel{width:min(100%,650px);padding:30px;background:linear-gradient(160deg,#1b1b23f5,#121218f5);border:1px solid #5b2630;border-radius:22px;box-shadow:0 24px 80px #0008}
+.panel{width:min(100%,820px);padding:30px;background:linear-gradient(160deg,#1b1b23f5,#121218f5);border:1px solid #5b2630;border-radius:22px;box-shadow:0 24px 80px #0008}
 .brand{display:flex;align-items:center;gap:13px;margin-bottom:20px}.brand img{width:52px;height:52px;object-fit:contain}.brand strong{font-size:20px}.brand strong span{color:#ff5967}
 h1{font-size:25px;margin:0 0 7px}.intro{margin:0 0 22px;color:#aaaab5;font-size:13px;line-height:1.6}
 label{display:block;margin:0 0 16px;color:#dedee4;font-size:12px;font-weight:750}
-input,textarea{display:block;width:100%;margin-top:8px;padding:13px 14px;background:#101016;border:1px solid #39343e;border-radius:11px;color:#fff;font:inherit;font-size:14px;outline:none}
-textarea{min-height:170px;resize:vertical;line-height:1.55}
-input:focus,textarea:focus{border-color:#f12b3b;box-shadow:0 0 0 3px #f12b3b25}
-.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
-button,a.button{display:inline-flex;align-items:center;justify-content:center;border-radius:11px;padding:12px 16px;font:inherit;font-size:13px;font-weight:800;text-decoration:none;cursor:pointer}
+input{display:block;width:100%;margin-top:8px;padding:13px 14px;background:#101016;border:1px solid #39343e;border-radius:11px;color:#fff;font:inherit;font-size:14px;outline:none}
+input:focus,.editor:focus{border-color:#f12b3b;box-shadow:0 0 0 3px #f12b3b25}
+.editor-label{margin-bottom:8px}
+.toolbar{display:flex;flex-wrap:wrap;gap:7px;padding:10px;background:#0e0e14;border:1px solid #39343e;border-bottom:0;border-radius:12px 12px 0 0}
+.tool{min-width:36px;margin:0;padding:8px 10px;border:1px solid #42343b;border-radius:8px;background:#211920;color:#f5f5f7;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.tool:hover,.tool:focus-visible{border-color:#ff5967;background:#351b24;outline:none}
+.tool strong,.tool em{text-decoration:none}
+.tool-separator{width:1px;background:#49343c;margin:2px 3px}
+.editor{min-height:320px;padding:17px 18px;background:#101016;border:1px solid #39343e;border-radius:0 0 12px 12px;color:#fff;font-size:15px;line-height:1.7;outline:none;overflow-wrap:anywhere}
+.editor:empty:before{content:attr(data-placeholder);color:#777783;pointer-events:none}
+.editor h1,.editor h2,.editor h3{color:#fff;line-height:1.3;margin:1em 0 .45em}
+.editor h1{font-size:2em}.editor h2{font-size:1.6em}.editor h3{font-size:1.3em}
+.editor a{color:#ff8993;text-decoration:underline}
+.editor img{max-width:100%;height:auto;border-radius:10px;display:block;margin:12px 0}
+.editor blockquote{margin:12px 0;padding:8px 14px;border-left:3px solid #f12b3b;background:#21151a;color:#d7cbd0}
+.editor ul,.editor ol{padding-left:26px}
+.editor-help{font-size:11px;color:#898590;margin:9px 0 0}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+button.action,a.button{display:inline-flex;align-items:center;justify-content:center;border-radius:11px;padding:12px 16px;font:inherit;font-size:13px;font-weight:800;text-decoration:none;cursor:pointer}
 .publish{border:0;background:linear-gradient(100deg,#f12b3b,#ff5967);color:#fff}
 .cancel{border:1px solid #4a3942;background:#21191f;color:#eee}
 .status{min-height:20px;margin:12px 0 0;color:#ff8993;font-size:12px}
-@media(max-width:480px){body{padding:15px}.panel{padding:21px}}
+@media(max-width:520px){body{padding:15px}.panel{padding:20px}.editor{min-height:260px}.tool{padding:8px}}
 </style>
 </head>
 <body>
 <main class="panel">
   <div class="brand"><img src="neositeslogo.png" alt=""><strong>Neo<span>Sites</span></strong></div>
   <h1>Create a card</h1>
-  <p class="intro">Add a title and description. Your card will appear on the NeoSites homepage and open its own page when selected.</p>
+  <p class="intro">Build a full page for your card. Add formatted text, headings, links, images, lists and quotes.</p>
   <form id="cardForm">
     <label>Card title
       <input name="title" type="text" maxlength="70" placeholder="Enter a title" required>
     </label>
-    <label>Description
-      <textarea name="description" maxlength="2000" placeholder="Write the card description…" required></textarea>
-    </label>
+    <div class="editor-label"><label for="cardEditor">Card content</label></div>
+    <div class="toolbar" role="toolbar" aria-label="Content formatting">
+      <button class="tool" type="button" data-command="formatBlock" data-value="p" title="Normal text">P</button>
+      <button class="tool" type="button" data-command="formatBlock" data-value="h1" title="Heading 1">H1</button>
+      <button class="tool" type="button" data-command="formatBlock" data-value="h2" title="Heading 2">H2</button>
+      <button class="tool" type="button" data-command="formatBlock" data-value="h3" title="Heading 3">H3</button>
+      <span class="tool-separator" aria-hidden="true"></span>
+      <button class="tool" type="button" data-command="bold" title="Bold"><strong>B</strong></button>
+      <button class="tool" type="button" data-command="italic" title="Italic"><em>I</em></button>
+      <button class="tool" type="button" data-command="underline" title="Underline"><u>U</u></button>
+      <button class="tool" type="button" data-command="strikeThrough" title="Strikethrough"><s>S</s></button>
+      <span class="tool-separator" aria-hidden="true"></span>
+      <button class="tool" type="button" data-command="insertUnorderedList" title="Bullet list">• List</button>
+      <button class="tool" type="button" data-command="insertOrderedList" title="Numbered list">1. List</button>
+      <button class="tool" type="button" data-command="formatBlock" data-value="blockquote" title="Quote">Quote</button>
+      <button class="tool" type="button" data-command="insertHorizontalRule" title="Divider">—</button>
+      <span class="tool-separator" aria-hidden="true"></span>
+      <button class="tool" type="button" id="linkButton" title="Insert link">Link</button>
+      <button class="tool" type="button" id="imageButton" title="Insert image">Image</button>
+      <button class="tool" type="button" id="unlinkButton" title="Remove link">Unlink</button>
+    </div>
+    <div id="cardEditor" class="editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Card content editor" data-placeholder="Start writing your card here…"></div>
+    <p class="editor-help">Links open safely in a new tab. Images are added by image URL (HTTPS recommended). Pasted text is cleaned of unsupported formatting.</p>
     <div class="actions">
-      <button class="publish" type="submit">Publish card</button>
+      <button class="action publish" type="submit">Publish card</button>
       <a class="button cancel" href="home.html">Cancel</a>
     </div>
     <p class="status" id="status" role="status" aria-live="polite"></p>
@@ -44,29 +78,116 @@ button,a.button{display:inline-flex;align-items:center;justify-content:center;bo
 </main>
 <script>
 const OWNER_ID='NS-0000000000000001';
+const editor=document.getElementById('cardEditor');
 function getOwnerAccount(){
   try{
     const account=JSON.parse(localStorage.getItem('neosites_account')||'null');
     if(!account||typeof account!=='object')return null;
-
-    // Keep the one-time migration consistent with the homepage.
     if(account.id==='NS-23090216E8E073DC')account.id=OWNER_ID;
-
-    // The exact owner ID is the authority; the separate role/session flags
-    // must not disagree with the homepage and accidentally lock the owner out.
     if(account.id!==OWNER_ID){
       if(account.role==='owner')delete account.role;
       localStorage.setItem('neosites_account',JSON.stringify(account));
       return null;
     }
     if(sessionStorage.getItem('neosites_guest')==='true')return null;
-
     account.role='owner';
     localStorage.setItem('neosites_account',JSON.stringify(account));
     return account;
   }catch(error){return null;}
 }
 const owner=getOwnerAccount();
+
+function safeUrl(value,allowMailto=false){
+  try{
+    const url=new URL(value,window.location.href);
+    const protocols=allowMailto?['https:','http:','mailto:']:['https:','http:'];
+    return protocols.includes(url.protocol)?url.href:null;
+  }catch(error){return null;}
+}
+function cleanRichHtml(source){
+  const parser=new DOMParser();
+  const parsed=parser.parseFromString(String(source||''),'text/html');
+  const allowed=new Set(['P','BR','H1','H2','H3','STRONG','B','EM','I','U','S','DEL','UL','OL','LI','BLOCKQUOTE','HR','A','IMG']);
+  const blocked=new Set(['SCRIPT','STYLE','IFRAME','OBJECT','EMBED','SVG','MATH','TEMPLATE','FORM','INPUT','BUTTON','VIDEO','AUDIO']);
+  function copyNode(node,parent){
+    if(node.nodeType===Node.TEXT_NODE){parent.append(document.createTextNode(node.nodeValue||''));return;}
+    if(node.nodeType!==Node.ELEMENT_NODE)return;
+    const tag=node.tagName;
+    if(blocked.has(tag))return;
+    if(!allowed.has(tag)){for(const child of [...node.childNodes])copyNode(child,parent);return;}
+    const clean=document.createElement(tag.toLowerCase());
+    if(tag==='A'){
+      const href=safeUrl(node.getAttribute('href')||'',true);
+      if(!href){for(const child of [...node.childNodes])copyNode(child,parent);return;}
+      clean.href=href;
+      clean.target='_blank';
+      clean.rel='noopener noreferrer nofollow';
+    }
+    if(tag==='IMG'){
+      const src=safeUrl(node.getAttribute('src')||'');
+      if(!src)return;
+      clean.src=src;
+      clean.alt=(node.getAttribute('alt')||'').slice(0,300);
+      clean.loading='lazy';
+      clean.referrerPolicy='no-referrer';
+    }
+    for(const child of [...node.childNodes])copyNode(child,clean);
+    parent.append(clean);
+  }
+  const output=document.createElement('div');
+  for(const child of [...parsed.body.childNodes])copyNode(child,output);
+  return output.innerHTML;
+}
+function runCommand(command,value=null){
+  editor.focus();
+  document.execCommand(command,false,value);
+}
+document.querySelectorAll('[data-command]').forEach(button=>{
+  button.addEventListener('mousedown',event=>event.preventDefault());
+  button.addEventListener('click',()=>{
+    const command=button.dataset.command;
+    const value=button.dataset.value||null;
+    runCommand(command,value);
+  });
+});
+document.getElementById('linkButton').addEventListener('mousedown',event=>event.preventDefault());
+document.getElementById('linkButton').addEventListener('click',()=>{
+  editor.focus();
+  const entered=window.prompt('Paste the link URL (https://…)');
+  if(!entered)return;
+  const url=safeUrl(entered,true);
+  if(!url){window.alert('Please use a valid http, https or mailto link.');return;}
+  const selection=window.getSelection();
+  if(!selection||selection.isCollapsed){
+    const label=window.prompt('Link text','Open link')||'Open link';
+    document.execCommand('insertHTML',false,'<a href="'+url.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'">'+label.replace(/[&<>"]/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[char]))+'</a>');
+  }else document.execCommand('createLink',false,url);
+});
+document.getElementById('imageButton').addEventListener('mousedown',event=>event.preventDefault());
+document.getElementById('imageButton').addEventListener('click',()=>{
+  editor.focus();
+  const entered=window.prompt('Paste an image URL (https://…)');
+  if(!entered)return;
+  const url=safeUrl(entered);
+  if(!url){window.alert('Please use a valid http or https image URL.');return;}
+  const alt=window.prompt('Image description (optional)','')||'';
+  const image=document.createElement('img');
+  image.src=url;
+  image.alt=alt.slice(0,300);
+  const selection=window.getSelection();
+  if(selection&&selection.rangeCount){
+    const range=selection.getRangeAt(0);
+    range.deleteContents();
+    range.insertNode(image);
+    range.setStartAfter(image);
+    range.collapse(true);
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }else editor.append(image);
+});
+document.getElementById('unlinkButton').addEventListener('mousedown',event=>event.preventDefault());
+document.getElementById('unlinkButton').addEventListener('click',()=>runCommand('unlink'));
+
 if(!owner){
   const guestMode=sessionStorage.getItem('neosites_guest')==='true';
   document.querySelector('main').innerHTML=guestMode
@@ -77,10 +198,11 @@ if(!owner){
     event.preventDefault();
     const form=new FormData(event.currentTarget);
     const title=String(form.get('title')||'').trim();
-    const description=String(form.get('description')||'').trim();
+    const contentHtml=cleanRichHtml(editor.innerHTML);
+    const textContent=editor.innerText.replace(/\u00a0/g,' ').trim();
     const status=document.getElementById('status');
-    if(!title||!description){status.textContent='Please enter both a title and a description.';return;}
-    if(title.length>70||description.length>2000){status.textContent='The title or description is too long.';return;}
+    if(!title||!textContent){status.textContent='Please enter a title and some card content.';return;}
+    if(title.length>70||contentHtml.length>200000){status.textContent='The title or card content is too long (maximum content size: 200 KB).';return;}
     const bytes=new Uint8Array(12);
     crypto.getRandomValues(bytes);
     const id=Array.from(bytes,value=>value.toString(16).padStart(2,'0')).join('');
@@ -89,11 +211,11 @@ if(!owner){
       const saved=JSON.parse(localStorage.getItem('neosites_cards')||'[]');
       if(Array.isArray(saved))cards=saved;
     }catch(error){}
-    cards.push({id,title,description,ownerId:OWNER_ID,createdAt:new Date().toISOString()});
+    cards.push({id,title,description:textContent.slice(0,2000),contentHtml,ownerId:OWNER_ID,createdAt:new Date().toISOString()});
     try{
       localStorage.setItem('neosites_cards',JSON.stringify(cards));
       window.location.href='card.html?id='+encodeURIComponent(id);
-    }catch(error){status.textContent='The card could not be saved in this browser.';}
+    }catch(error){status.textContent='The card could not be saved. It may be too large for this browser.';}
   });
 }
 </script>
