@@ -107,7 +107,7 @@ function safeUrl(value,allowMailto=false){
 function cleanRichHtml(source){
   const parser=new DOMParser();
   const parsed=parser.parseFromString(String(source||''),'text/html');
-  const allowed=new Set(['P','BR','H1','H2','H3','STRONG','B','EM','I','U','S','DEL','UL','OL','LI','BLOCKQUOTE','HR','A','IMG']);
+  const allowed=new Set(['P','DIV','BR','H1','H2','H3','STRONG','B','EM','I','U','S','DEL','UL','OL','LI','BLOCKQUOTE','HR','A','IMG']);
   const blocked=new Set(['SCRIPT','STYLE','IFRAME','OBJECT','EMBED','SVG','MATH','TEMPLATE','FORM','INPUT','BUTTON','VIDEO','AUDIO']);
   function copyNode(node,parent){
     if(node.nodeType===Node.TEXT_NODE){parent.append(document.createTextNode(node.nodeValue||''));return;}
@@ -201,7 +201,7 @@ if(!owner){
     const contentHtml=cleanRichHtml(editor.innerHTML);
     const textContent=editor.innerText.replace(/\u00a0/g,' ').trim();
     const status=document.getElementById('status');
-    if(!title||!textContent){status.textContent='Please enter a title and some card content.';return;}
+    if(!title||(!textContent&&!/<img\\b/i.test(contentHtml))){status.textContent='Please enter a title and some card content.';return;}
     if(title.length>70||contentHtml.length>200000){status.textContent='The title or card content is too long (maximum content size: 200 KB).';return;}
     const bytes=new Uint8Array(12);
     crypto.getRandomValues(bytes);
