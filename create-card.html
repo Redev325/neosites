@@ -79,6 +79,8 @@ button.action,a.button{display:inline-flex;align-items:center;justify-content:ce
     <p class="status" id="status" role="status" aria-live="polite"></p>
   </form>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="neosites-client.js"></script>
 <script>
 const OWNER_ID='NS-0000000000000001';
 const editor=document.getElementById('cardEditor');
@@ -314,36 +316,60 @@ document.getElementById('imageButton').addEventListener('click',()=>{
 document.getElementById('unlinkButton').addEventListener('mousedown',event=>event.preventDefault());
 document.getElementById('unlinkButton').addEventListener('click',()=>runCommand('unlink'));
 
-if(!owner){
-  const guestMode=sessionStorage.getItem('neosites_guest')==='true';
-  document.querySelector('main').innerHTML=guestMode
-    ? '<h1>Sign in as the owner</h1><p>Guest mode is active. Return to the account screen and log in as NS-0000000000000001 to create cards.</p><a href="index.html">Go to login</a>'
-    : '<h1>Owner access required</h1><p>This page is only available to NS-0000000000000001.</p><a href="home.html">Return to NeoSites</a>';
-}else{
-  document.getElementById('cardForm').addEventListener('submit',event=>{
+async function initializeOwnerCreator(){
+  if(!owner){
+    const guestMode=sessionStorage.getItem('neosites_guest')==='true';
+    document.querySelector('main').innerHTML=guestMode
+      ? '<h1>Sign in as the owner</h1><p>Guest mode is active. Return to the account screen and log in as NS-0000000000000001 to create cards.</p><a href="index.html">Go to login</a>'
+      : '<h1>Owner access required</h1><p>This page is only available to NS-0000000000000001.</p><a href="home.html">Return to NeoSites</a>';
+    return;
+  }
+
+  const status=document.getElementById('status');
+  let databaseOwner=false;
+  try{
+    databaseOwner=await window.NeoSitesDB.isOwner();
+  }catch(error){
+    status.textContent='Could not verify owner database access: '+(error.message||'Please retry.');
+    return;
+  }
+  if(!databaseOwner){
+    document.querySelector('main').innerHTML='<h1>Owner database sign-in required</h1><p>Connect the private Supabase owner account from the NeoSites homepage, then return here. The database verifies card permissions independently of browser storage.</p><a href="home.html">Return to NeoSites</a>';
+    return;
+  }
+
+  document.getElementById('cardForm').addEventListener('submit',async event=>{
     event.preventDefault();
     const form=new FormData(event.currentTarget);
     const title=String(form.get('title')||'').trim();
     const contentHtml=cleanRichHtml(editor.innerHTML);
     const textContent=editor.innerText.replace(/\u00a0/g,' ').trim();
-    const status=document.getElementById('status');
-    if(!title||(!textContent&&!contentHtml.toLowerCase().includes('<img'))){status.textContent='Please enter a title and some card content.';return;}
-    if(title.length>70||contentHtml.length>200000){status.textContent='The title or card content is too long (maximum content size: 200 KB).';return;}
-    const bytes=new Uint8Array(12);
-    crypto.getRandomValues(bytes);
-    const id=Array.from(bytes,value=>value.toString(16).padStart(2,'0')).join('');
-    let cards=[];
+    if(!title||(!textContent&&!contentHtml.toLowerCase().includes('<img'))){
+      status.textContent='Please enter a title and some card content.';
+      return;
+    }
+    if(title.length>70||contentHtml.length>200000){
+      status.textContent='The title or card content is too long (maximum content size: 200 KB).';
+      return;
+    }
+    const submit=event.currentTarget.querySelector('button[type="submit"]');
+    submit.disabled=true;
+    status.textContent='Publishing shared card…';
     try{
-      const saved=JSON.parse(localStorage.getItem('neosites_cards')||'[]');
-      if(Array.isArray(saved))cards=saved;
-    }catch(error){}
-    cards.push({id,title,description:textContent.slice(0,2000),contentHtml,ownerId:OWNER_ID,createdAt:new Date().toISOString()});
-    try{
-      localStorage.setItem('neosites_cards',JSON.stringify(cards));
-      window.location.href='card.html?id='+encodeURIComponent(id);
-    }catch(error){status.textContent='The card could not be saved. It may be too large for this browser.';}
+      const card=await window.NeoSitesDB.createCard({
+        title,
+        description:textContent.slice(0,2000),
+        contentHtml
+      });
+      window.location.href='card.html?id='+encodeURIComponent(card.id);
+    }catch(error){
+      status.textContent=error.message||'The card could not be published.';
+    }finally{
+      submit.disabled=false;
+    }
   });
 }
+initializeOwnerCreator();
 </script>
 </body>
 </html>
