@@ -127,18 +127,6 @@ function isCurrentOwner(){
     return !!(account&&account.id==='NS-0000000000000001'&&sessionStorage.getItem('neosites_guest')!=='true');
   }catch(error){return false;}
 }
-function deleteCurrentCard(){
-  if(!isCurrentOwner()||!card)return;
-  if(!window.confirm('Delete "'+card.title+'"? This cannot be undone.'))return;
-  try{
-    const current=JSON.parse(localStorage.getItem('neosites_cards')||'[]');
-    const list=Array.isArray(current)?current:[];
-    localStorage.setItem('neosites_cards',JSON.stringify(list.filter(item=>item&&item.id!==cardId)));
-    window.location.replace('home.html');
-  }catch(error){
-    window.alert('The card could not be deleted in this browser.');
-  }
-}
 async function deleteCurrentCard(){
   if(!card)return;
   if(card._shared){
