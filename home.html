@@ -126,7 +126,7 @@ a{color:#fff;border:1px solid #5b1d28}
   <h1 id="welcomeTitle">You're in <span class="wordmark-crop"><img src="Neositewordlogo.png" alt="NeoSites"></span></h1>
   <span class="owner-tag" id="ownerTag" hidden>OWNER</span>
   <span class="home-admin-tag" id="accountAdminTag" hidden>ADMIN</span>
-  <img class="walmart-role-account-badge" id="accountWalmartBadge" src="Walmartbadge.png" alt="Walmart role" title="Walmart role" hidden>
+  <img class="walmart-role-account-badge" id="accountWalmartBadge" src="Walmartrole.png" alt="Walmart role" title="Walmart role" hidden>
   <p id="welcomeText">Guest access is active. This is the starting point for the NeoSites homepage.</p>
   <section class="id-card" id="idCard" hidden>
     <span class="id-label">Your NeoSites ID</span>
@@ -617,6 +617,7 @@ document.getElementById('ownerSignOut').addEventListener('click',async()=>{
     updateAccountView();
     renderCards();
     renderAdminManagement();
+    renderWalmartRoleManagement();
   }catch(error){status.textContent=error.message||'Could not sign out.';}
 });
 document.getElementById('grantAdminByIdForm').addEventListener('submit',async event=>{
