@@ -40,6 +40,12 @@ h1{font-size:clamp(25px,5vw,36px);letter-spacing:-.8px;margin:0 0 22px;overflow-
 .comment-form textarea{min-height:92px;resize:vertical}
 .comment-form button{justify-self:start;padding:10px 14px;border:0;border-radius:9px;background:linear-gradient(100deg,#f12b3b,#ff5967);color:#fff;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
 .comment-form button:disabled{opacity:.6;cursor:wait}
+.comment-admin-tag{display:inline-flex;align-items:center;margin-left:7px;padding:3px 7px;border:1px solid #a92d3d;border-radius:999px;background:linear-gradient(100deg,#6f111d,#b51d31);color:#fff;font-size:9px;font-weight:900;letter-spacing:.8px;line-height:1.2}
+.comment-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+.comment-action{margin:0;padding:6px 9px;border:1px solid #67303a;border-radius:8px;background:#2a141b;color:#ffb4bc;font:inherit;font-size:11px;font-weight:800;cursor:pointer}
+.comment-action:hover,.comment-action:focus-visible{border-color:#ff5967;background:#431923;outline:none}
+.comment-action.danger{border-color:#8c2835;background:#351219;color:#ffb4bc}
+.comment-action:disabled{opacity:.6;cursor:wait}
 </style>
 </head>
 <body>
@@ -183,22 +189,83 @@ async function loadComments(){
   empty.hidden=true;
   status.textContent='Loading comments…';
   try{
-    const comments=await window.NeoSitesDB.listComments(cardId);
+    const [comments,admins,currentUserId,isOwner,isAdmin]=await Promise.all([
+      window.NeoSitesDB.listComments(cardId),
+      window.NeoSitesDB.listAdmins(),
+      window.NeoSitesDB.currentUserId(),
+      window.NeoSitesDB.isOwner(),
+      window.NeoSitesDB.isAdmin()
+    ]);
+    const adminIds=new Set(admins.map(admin=>admin.user_id));
     for(const comment of comments){
       const item=document.createElement('article');
       item.className='comment-item';
       const meta=document.createElement('div');
       meta.className='comment-meta';
+      const authorWrap=document.createElement('span');
       const author=document.createElement('span');
       author.textContent=comment.author_name;
+      authorWrap.append(author);
+      if(adminIds.has(comment.author_user_id)){
+        const tag=document.createElement('span');
+        tag.className='comment-admin-tag';
+        tag.textContent='ADMIN';
+        authorWrap.append(tag);
+      }
       const time=document.createElement('time');
       time.dateTime=comment.created_at;
       time.textContent=new Date(comment.created_at).toLocaleString();
-      meta.append(author,time);
+      meta.append(authorWrap,time);
       const body=document.createElement('p');
       body.className='comment-body';
       body.textContent=comment.body;
       item.append(meta,body);
+
+      const canDelete=isOwner||isAdmin||comment.author_user_id===currentUserId;
+      const canPromote=isOwner&&!adminIds.has(comment.author_user_id);
+      if(canDelete||canPromote){
+        const actions=document.createElement('div');
+        actions.className='comment-actions';
+        if(canDelete){
+          const remove=document.createElement('button');
+          remove.type='button';
+          remove.className='comment-action danger';
+          remove.textContent='Delete comment';
+          remove.addEventListener('click',async()=>{
+            if(!window.confirm('Delete this comment? This cannot be undone.'))return;
+            remove.disabled=true;
+            try{
+              await window.NeoSitesDB.deleteComment(comment.id);
+              await loadComments();
+              status.textContent='Comment deleted.';
+            }catch(error){
+              status.textContent='Comment could not be deleted: '+(error.message||'Permission denied.');
+              remove.disabled=false;
+            }
+          });
+          actions.append(remove);
+        }
+        if(canPromote){
+          const promote=document.createElement('button');
+          promote.type='button';
+          promote.className='comment-action';
+          promote.textContent='Make admin';
+          promote.addEventListener('click',async()=>{
+            if(!window.confirm('Give '+comment.author_name+' admin status? They will be able to delete any comment.'))return;
+            promote.disabled=true;
+            try{
+              await window.NeoSitesDB.grantAdmin(comment.author_user_id,comment.author_name);
+              await loadComments();
+              status.textContent=comment.author_name+' is now an admin.';
+            }catch(error){
+              status.textContent='Could not make this user an admin: '+(error.message||'Please retry.');
+              promote.disabled=false;
+            }
+          });
+          actions.append(promote);
+        }
+        item.append(actions);
+      }
       list.append(item);
     }
     empty.hidden=comments.length>0;
