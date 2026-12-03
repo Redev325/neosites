@@ -73,6 +73,43 @@
     return !!(data && data.owner_user_id === user.id);
   }
 
+  async function ensureNeoIdentity(displayName, preserveOwner = false) {
+    let user = await currentUser();
+
+    if (user && !user.is_anonymous) {
+      const owner = await isOwner();
+      if (!(owner && preserveOwner)) {
+        const { error: signOutError } = await client.auth.signOut();
+        if (signOutError) throw signOutError;
+        user = null;
+      }
+    }
+
+    if (!user) {
+      const { data, error } = await client.auth.signInAnonymously({
+        options: {
+          data: {
+            display_name: String(displayName || 'Member').trim().slice(0, 32) || 'Member'
+          }
+        }
+      });
+      if (error) throw error;
+      user = data.user;
+    }
+
+    const { data: identity, error: identityError } = await client
+      .from('neosites_user_ids')
+      .select('neo_id,display_name')
+      .eq('user_id', user.id)
+      .maybeSingle();
+    if (identityError) throw identityError;
+    if (!identity) {
+      throw new Error('NeoSites could not find a server-issued ID for this account. Please refresh and sign in again.');
+    }
+
+    return { user, neoId: identity.neo_id, displayName: identity.display_name };
+  }
+
   async function currentUserId() {
     const user = await currentUser();
     return user ? user.id : null;
@@ -96,7 +133,48 @@
       .select('user_id,display_name,created_at')
       .order('created_at', { ascending: true });
     if (error) throw error;
-    return data || [];
+    const rows = data || [];
+
+    if (rows.length && await isOwner()) {
+      const ids = rows.map(row => row.user_id);
+      const { data: identities, error: identityError } = await client
+        .from('neosites_user_ids')
+        .select('user_id,neo_id')
+        .in('user_id', ids);
+      if (identityError) throw identityError;
+      const idByUser = new Map((identities || []).map(item => [item.user_id, item.neo_id]));
+      return rows.map(row => ({ ...row, neo_id: idByUser.get(row.user_id) || '' }));
+    }
+
+    return rows;
+  }
+
+  async function grantAdminByNeoId(neoId) {
+    if (!(await isOwner())) {
+      throw new Error('Only the NeoSites owner can grant admin status.');
+    }
+    const normalized = String(neoId || '').trim().toUpperCase();
+    if (!/^NS-[0-9A-F]{16}$/.test(normalized)) {
+      throw new Error('Enter a valid NeoSites ID, such as NS-1234567890ABCDEF.');
+    }
+
+    const { data: identity, error } = await client
+      .from('neosites_user_ids')
+      .select('user_id,neo_id,display_name')
+      .eq('neo_id', normalized)
+      .maybeSingle();
+    if (error) throw error;
+    if (!identity) {
+      throw new Error('No registered account was found for that ID. The user needs to log in to NeoSites after this update so their ID can be registered.');
+    }
+
+    const ownerId = await currentUserId();
+    if (identity.user_id === ownerId) {
+      throw new Error('The site owner already has full permissions.');
+    }
+
+    await grantAdmin(identity.user_id, identity.display_name || 'Admin');
+    return identity;
   }
 
   async function grantAdmin(userId, displayName) {
@@ -183,24 +261,18 @@
     return data || [];
   }
 
-  async function ensureCommentIdentity() {
-    const user = await currentUser();
-    if (user && user.is_anonymous) return user;
-    if (user && (await isOwner() || await isAdmin(user.id))) return user;
-    if (user) {
-      const { error: signOutError } = await client.auth.signOut();
-      if (signOutError) throw signOutError;
+  async function ensureCommentIdentity(displayName) {
+    const owner = await isOwner();
+    const identity = await ensureNeoIdentity(displayName, owner);
+    const user = identity.user;
+    if (!user || (!user.is_anonymous && !owner && !(await isAdmin(user.id)))) {
+      throw new Error('This account is not allowed to post comments.');
     }
-    const { data, error } = await client.auth.signInAnonymously();
-    if (error) throw error;
-    return data.user;
+    return user;
   }
 
   async function addComment(cardId, authorName, body) {
-    const user = await ensureCommentIdentity();
-    if (!user || (!user.is_anonymous && !(await isOwner()) && !(await isAdmin(user.id)))) {
-      throw new Error('This account is not allowed to post comments.');
-    }
+    const user = await ensureCommentIdentity(authorName);
     const { data, error } = await client
       .from('neosites_comments')
       .insert({
@@ -226,9 +298,11 @@
     getCard,
     isOwner,
     currentUserId,
+    ensureNeoIdentity,
     isAdmin,
     listAdmins,
     grantAdmin,
+    grantAdminByNeoId,
     revokeAdmin,
     signInOwner,
     signOut,
