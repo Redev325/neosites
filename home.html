@@ -49,11 +49,16 @@ a{color:#fff;border:1px solid #5b1d28}
 .create-card-button{margin:0;padding:9px 13px;background:linear-gradient(100deg,#f12b3b,#ff5967);border:0;color:#fff}
 .create-card-button[hidden]{display:none!important}
 .cards-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
-.site-card{display:block;min-width:0;margin:0;padding:16px;text-align:left;background:linear-gradient(145deg,#21151a,#15151c);border:1px solid #51232d;border-radius:14px;color:#fff;text-decoration:none;transition:transform .15s,border-color .15s,box-shadow .15s}
-.site-card:hover,.site-card:focus-visible{transform:translateY(-2px);border-color:#f12b3b;box-shadow:0 10px 28px #f12b3b18;outline:none}
+.site-card-item{min-width:0;padding:15px;text-align:left;background:linear-gradient(145deg,#21151a,#15151c);border:1px solid #51232d;border-radius:14px;transition:transform .15s,border-color .15s,box-shadow .15s}
+.site-card-item:hover{transform:translateY(-2px);border-color:#f12b3b;box-shadow:0 10px 28px #f12b3b18}
+.site-card{display:block;min-width:0;margin:0;padding:0;text-align:left;color:#fff;text-decoration:none}
+.site-card:focus-visible{outline:2px solid #ff5967;outline-offset:4px;border-radius:5px}
 .site-card h3{margin:0 0 8px;font-size:16px;overflow-wrap:anywhere}
 .site-card p{margin:0;color:#b8b3bb;font-size:13px;line-height:1.5;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .card-open-label{display:block;margin-top:12px;color:#ff8993;font-size:11px;font-weight:800;letter-spacing:.4px}
+.delete-card-button{display:inline-flex;align-items:center;justify-content:center;margin:12px 0 0;padding:8px 11px;border:1px solid #8c2835;border-radius:8px;background:#351219;color:#ffb4bc;font-size:11px;font-weight:850;cursor:pointer}
+.delete-card-button:hover,.delete-card-button:focus-visible{background:#5a1723;border-color:#ff5967;outline:none}
+.delete-card-button[hidden]{display:none!important}
 .cards-empty{margin:0;padding:17px;border:1px dashed #56313a;border-radius:13px;color:#aaaab5;font-size:13px;text-align:center}
 .cards-empty[hidden]{display:none!important}
 
@@ -158,25 +163,57 @@ function getPublishedCards(){
     return Array.isArray(value)?value.filter(card=>card&&typeof card.id==='string'&&typeof card.title==='string'&&typeof card.description==='string'):[];
   }catch(error){return [];}
 }
+function isCurrentOwner(){
+  return !!(savedAccount&&savedAccount.id==='NS-0000000000000001'&&sessionStorage.getItem('neosites_guest')!=='true');
+}
+function deleteCardById(cardId){
+  if(!isCurrentOwner())return;
+  const cards=getPublishedCards();
+  const selected=cards.find(item=>item.id===cardId);
+  if(!selected)return;
+  if(!window.confirm('Delete "'+selected.title+'"? This cannot be undone.'))return;
+  const remaining=cards.filter(item=>item.id!==cardId);
+  try{
+    localStorage.setItem('neosites_cards',JSON.stringify(remaining));
+    renderCards();
+    const status=document.getElementById('copyStatus');
+    status.textContent='Card deleted.';
+  }catch(error){
+    window.alert('The card could not be deleted in this browser.');
+  }
+}
 function renderCards(){
   const grid=document.getElementById('cardsGrid');
   const empty=document.getElementById('cardsEmpty');
   if(!grid||!empty)return;
   grid.replaceChildren();
   const cards=getPublishedCards().sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+  const isOwner=isCurrentOwner();
   for(const card of cards){
+    const item=document.createElement('article');
+    item.className='site-card-item';
     const link=document.createElement('a');
     link.className='site-card';
     link.href='card.html?id='+encodeURIComponent(card.id);
     const title=document.createElement('h3');
     title.textContent=card.title;
     const description=document.createElement('p');
-    description.textContent=card.description;
+    description.textContent=card.description||'Open to view this card';
     const openLabel=document.createElement('span');
     openLabel.className='card-open-label';
     openLabel.textContent='OPEN CARD →';
     link.append(title,description,openLabel);
-    grid.append(link);
+    item.append(link);
+    if(isOwner){
+      const remove=document.createElement('button');
+      remove.type='button';
+      remove.className='delete-card-button';
+      remove.textContent='Delete card';
+      remove.setAttribute('aria-label','Delete card '+card.title);
+      remove.addEventListener('click',()=>deleteCardById(card.id));
+      item.append(remove);
+    }
+    grid.append(item);
   }
   empty.hidden=cards.length>0;
 }
