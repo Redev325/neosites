@@ -114,7 +114,8 @@ a{color:#fff;border:1px solid #5b1d28}
 .walmart-role-empty{padding:10px;border:1px dashed #35546d;border-radius:9px;color:#aaaab5;font-size:12px;text-align:center}
 .walmart-role-empty[hidden]{display:none!important}
 .walmart-role-status{min-height:16px;margin:9px 0 0;color:#83c9f5;font-size:11px}
-.walmart-role-account-badge{display:inline-block;width:76px;height:24px;object-fit:contain;vertical-align:middle;margin-left:8px}
+.walmart-role-account-badge{display:inline-block;position:relative;width:74px;height:23px;overflow:hidden;vertical-align:middle;margin-left:8px;border-radius:999px;flex:none}
+.walmart-role-account-badge img{position:absolute;display:block;width:185%!important;max-width:none!important;height:auto!important;left:-42%;top:-170%;margin:0!important;padding:0!important;object-fit:initial!important}
 @media(max-width:460px){.walmart-role-add-form{grid-template-columns:1fr}.walmart-role-add-form button{justify-self:start}}
 </style>
 </head>
@@ -126,7 +127,7 @@ a{color:#fff;border:1px solid #5b1d28}
   <h1 id="welcomeTitle">You're in <span class="wordmark-crop"><img src="Neositewordlogo.png" alt="NeoSites"></span></h1>
   <span class="owner-tag" id="ownerTag" hidden>OWNER</span>
   <span class="home-admin-tag" id="accountAdminTag" hidden>ADMIN</span>
-  <img class="walmart-role-account-badge" id="accountWalmartBadge" src="Walmartrole.png" alt="Walmart role" title="Walmart role" hidden>
+  <span class="walmart-role-account-badge" id="accountWalmartBadge" title="Walmart role" hidden><img src="Walmartrole.png" alt="Walmart role"></span>
   <p id="welcomeText">Guest access is active. This is the starting point for the NeoSites homepage.</p>
   <section class="id-card" id="idCard" hidden>
     <span class="id-label">Your NeoSites ID</span>
