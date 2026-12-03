@@ -33,6 +33,17 @@ h1{font-size:clamp(25px,5vw,36px);letter-spacing:-.8px;margin:0 0 22px;overflow-
 .comment-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#ff8993;font-size:11px;font-weight:800}
 .comment-meta time{color:#918a94;font-weight:500}
 .comment-body{margin:8px 0 0;color:#e5e0e6;font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.comment-children{display:grid;gap:10px;margin:12px 0 0 16px;padding-left:12px;border-left:2px solid #49323d;min-width:0}
+.comment-reply-form{display:grid;gap:9px;margin:11px 0 0 0;padding:12px;border:1px solid #52333f;border-radius:10px;background:#120f14}
+.comment-reply-form label{display:block;color:#d5d5dd;font-size:11px;font-weight:750}
+.comment-reply-form input,.comment-reply-form textarea{display:block;width:100%;margin-top:5px;padding:9px 10px;border:1px solid #44343e;border-radius:8px;background:#0c0c11;color:white;font:inherit;font-size:13px}
+.comment-reply-form textarea{min-height:68px;resize:vertical}
+.comment-reply-form-actions{display:flex;gap:8px;flex-wrap:wrap}
+.comment-reply-form button{padding:8px 11px;border:0;border-radius:8px;background:linear-gradient(100deg,#f12b3b,#ff5967);color:#fff;font:inherit;font-size:11px;font-weight:800;cursor:pointer}
+.comment-reply-form button.cancel{border:1px solid #51414b;background:#211a22;color:#ddd}
+.comment-reply-form button:disabled{opacity:.6;cursor:wait}
+.comment-action.reply{border-color:#614253;background:#241923;color:#ffd6e3}
+@media(max-width:520px){.comment-children{margin-left:8px;padding-left:8px}}
 .comments-empty,.comments-status{color:#aaaab5;font-size:12px;line-height:1.6}
 .comment-form{display:grid;gap:10px;margin-top:18px}
 .comment-form label{display:block;color:#d5d5dd;font-size:12px;font-weight:700}
@@ -204,17 +215,104 @@ async function loadComments(){
       window.NeoSitesDB.isOwner(),
       window.NeoSitesDB.isAdmin()
     ]);
+
     const adminIds=new Set(admins.map(admin=>admin.user_id));
     const walmartIds=new Set(walmartRoles.map(member=>member.user_id));
+    const childrenByParent=new Map();
+    const rootComments=[];
+
     for(const comment of comments){
+      const parentId=comment.parent_comment_id||null;
+      if(!parentId){
+        rootComments.push(comment);
+        continue;
+      }
+      if(!childrenByParent.has(parentId))childrenByParent.set(parentId,[]);
+      childrenByParent.get(parentId).push(comment);
+    }
+
+    function createReplyForm(comment,replyButton,item,childrenContainer){
+      const form=document.createElement('form');
+      form.className='comment-reply-form';
+
+      const authorLabel=document.createElement('label');
+      authorLabel.textContent='Your display name';
+      const authorInput=document.createElement('input');
+      authorInput.type='text';
+      authorInput.name='authorName';
+      authorInput.maxLength=32;
+      authorInput.required=true;
+      authorInput.value=document.getElementById('commentAuthor').value.trim()||'Guest';
+      authorLabel.append(authorInput);
+
+      const bodyLabel=document.createElement('label');
+      bodyLabel.textContent='Your reply';
+      const bodyInput=document.createElement('textarea');
+      bodyInput.name='body';
+      bodyInput.maxLength=1200;
+      bodyInput.placeholder='Write a reply…';
+      bodyInput.required=true;
+      bodyLabel.append(bodyInput);
+
+      const buttons=document.createElement('div');
+      buttons.className='comment-reply-form-actions';
+      const submit=document.createElement('button');
+      submit.type='submit';
+      submit.textContent='Post reply';
+      const cancel=document.createElement('button');
+      cancel.type='button';
+      cancel.className='cancel';
+      cancel.textContent='Cancel';
+      cancel.addEventListener('click',()=>{
+        form.remove();
+        replyButton.textContent='Reply';
+        replyButton.setAttribute('aria-expanded','false');
+      });
+      buttons.append(submit,cancel);
+      form.append(authorLabel,bodyLabel,buttons);
+
+      form.addEventListener('submit',async event=>{
+        event.preventDefault();
+        const authorName=authorInput.value.trim();
+        const body=bodyInput.value.trim();
+        if(!authorName||authorName.length>32||!body||body.length>1200){
+          status.textContent='Enter a display name and a reply within the length limits.';
+          return;
+        }
+        submit.disabled=true;
+        cancel.disabled=true;
+        submit.textContent='Posting…';
+        status.textContent='Posting reply…';
+        try{
+          await window.NeoSitesDB.addComment(cardId,authorName,body,comment.id);
+          await loadComments();
+          status.textContent='Reply posted.';
+        }catch(error){
+          status.textContent='Reply could not be posted: '+(error.message||'Please retry.');
+          submit.disabled=false;
+          cancel.disabled=false;
+          submit.textContent='Post reply';
+        }
+      });
+
+      if(childrenContainer)item.insertBefore(form,childrenContainer);
+      else item.append(form);
+      authorInput.focus();
+      return form;
+    }
+
+    function renderComment(comment){
       const item=document.createElement('article');
       item.className='comment-item';
+      item.dataset.commentId=comment.id;
+
       const meta=document.createElement('div');
       meta.className='comment-meta';
       const authorWrap=document.createElement('span');
       const author=document.createElement('span');
       author.textContent=comment.author_name;
       authorWrap.append(author);
+
       if(comment.author_user_id===ownerUserId){
         const tag=document.createElement('span');
         tag.className='comment-owner-tag';
@@ -237,62 +335,97 @@ async function loadComments(){
         walmartBadge.append(walmartImage);
         authorWrap.append(walmartBadge);
       }
+
       const time=document.createElement('time');
       time.dateTime=comment.created_at;
       time.textContent=new Date(comment.created_at).toLocaleString();
       meta.append(authorWrap,time);
+
       const body=document.createElement('p');
       body.className='comment-body';
       body.textContent=comment.body;
       item.append(meta,body);
 
+      const actions=document.createElement('div');
+      actions.className='comment-actions';
+
+      const reply=document.createElement('button');
+      reply.type='button';
+      reply.className='comment-action reply';
+      reply.textContent='Reply';
+      reply.setAttribute('aria-expanded','false');
+      actions.append(reply);
+
       const canDelete=isOwner||isAdmin||walmartIds.has(currentUserId)||comment.author_user_id===currentUserId;
       const canPromote=isOwner&&!adminIds.has(comment.author_user_id);
-      if(canDelete||canPromote){
-        const actions=document.createElement('div');
-        actions.className='comment-actions';
-        if(canDelete){
-          const remove=document.createElement('button');
-          remove.type='button';
-          remove.className='comment-action danger';
-          remove.textContent='Delete comment';
-          remove.addEventListener('click',async()=>{
-            if(!window.confirm('Delete this comment? This cannot be undone.'))return;
-            remove.disabled=true;
-            try{
-              await window.NeoSitesDB.deleteComment(comment.id);
-              await loadComments();
-              status.textContent='Comment deleted.';
-            }catch(error){
-              status.textContent='Comment could not be deleted: '+(error.message||'Permission denied.');
-              remove.disabled=false;
-            }
-          });
-          actions.append(remove);
-        }
-        if(canPromote){
-          const promote=document.createElement('button');
-          promote.type='button';
-          promote.className='comment-action';
-          promote.textContent='Make admin';
-          promote.addEventListener('click',async()=>{
-            if(!window.confirm('Give '+comment.author_name+' admin status? They will be able to delete any comment.'))return;
-            promote.disabled=true;
-            try{
-              await window.NeoSitesDB.grantAdmin(comment.author_user_id,comment.author_name);
-              await loadComments();
-              status.textContent=comment.author_name+' is now an admin.';
-            }catch(error){
-              status.textContent='Could not make this user an admin: '+(error.message||'Please retry.');
-              promote.disabled=false;
-            }
-          });
-          actions.append(promote);
-        }
-        item.append(actions);
+
+      if(canDelete){
+        const remove=document.createElement('button');
+        remove.type='button';
+        remove.className='comment-action danger';
+        remove.textContent='Delete comment';
+        remove.addEventListener('click',async()=>{
+          if(!window.confirm('Delete this comment and all replies beneath it? This cannot be undone.'))return;
+          remove.disabled=true;
+          try{
+            await window.NeoSitesDB.deleteComment(comment.id);
+            await loadComments();
+            status.textContent='Comment and its replies deleted.';
+          }catch(error){
+            status.textContent='Comment could not be deleted: '+(error.message||'Permission denied.');
+            remove.disabled=false;
+          }
+        });
+        actions.append(remove);
       }
-      list.append(item);
+
+      if(canPromote){
+        const promote=document.createElement('button');
+        promote.type='button';
+        promote.className='comment-action';
+        promote.textContent='Make admin';
+        promote.addEventListener('click',async()=>{
+          if(!window.confirm('Give '+comment.author_name+' admin status? They will be able to delete any comment.'))return;
+          promote.disabled=true;
+          try{
+            await window.NeoSitesDB.grantAdmin(comment.author_user_id,comment.author_name);
+            await loadComments();
+            status.textContent=comment.author_name+' is now an admin.';
+          }catch(error){
+            status.textContent='Could not make this user an admin: '+(error.message||'Please retry.');
+            promote.disabled=false;
+          }
+        });
+        actions.append(promote);
+      }
+      item.append(actions);
+
+      const children=childrenByParent.get(comment.id)||[];
+      let childrenContainer=null;
+      if(children.length){
+        childrenContainer=document.createElement('div');
+        childrenContainer.className='comment-children';
+        for(const child of children)childrenContainer.append(renderComment(child));
+        item.append(childrenContainer);
+      }
+
+      reply.addEventListener('click',()=>{
+        const existing=item.querySelector(':scope > .comment-reply-form');
+        if(existing){
+          existing.remove();
+          reply.textContent='Reply';
+          reply.setAttribute('aria-expanded','false');
+          return;
+        }
+        reply.textContent='Cancel reply';
+        reply.setAttribute('aria-expanded','true');
+        createReplyForm(comment,reply,item,childrenContainer);
+      });
+
+      return item;
     }
+
+    for(const comment of rootComments)list.append(renderComment(comment));
     empty.hidden=comments.length>0;
     status.textContent='';
   }catch(error){
