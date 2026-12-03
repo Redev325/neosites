@@ -61,16 +61,21 @@
     return data && data.user ? data.user : null;
   }
 
-  async function isOwner() {
-    const user = await currentUser();
-    if (!user || user.is_anonymous) return false;
+  async function getOwnerUserId() {
     const { data, error } = await client
       .from('neosites_site_settings')
       .select('owner_user_id')
       .eq('singleton', true)
       .maybeSingle();
     if (error) throw error;
-    return !!(data && data.owner_user_id === user.id);
+    return data ? data.owner_user_id : null;
+  }
+
+  async function isOwner() {
+    const user = await currentUser();
+    if (!user || user.is_anonymous) return false;
+    const ownerUserId = await getOwnerUserId();
+    return !!ownerUserId && ownerUserId === user.id;
   }
 
   async function ensureNeoIdentity(displayName, preserveOwner = false, forceNew = false) {
@@ -387,6 +392,7 @@
     listCards,
     getCard,
     isOwner,
+    getOwnerUserId,
     currentUserId,
     ensureNeoIdentity,
     isAdmin,
