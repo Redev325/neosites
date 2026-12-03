@@ -201,7 +201,7 @@ if(!owner){
     const contentHtml=cleanRichHtml(editor.innerHTML);
     const textContent=editor.innerText.replace(/\u00a0/g,' ').trim();
     const status=document.getElementById('status');
-    if(!title||(!textContent&&!/<img\\b/i.test(contentHtml))){status.textContent='Please enter a title and some card content.';return;}
+    if(!title||(!textContent&&!contentHtml.toLowerCase().includes('<img'))){status.textContent='Please enter a title and some card content.';return;}
     if(title.length>70||contentHtml.length>200000){status.textContent='The title or card content is too long (maximum content size: 200 KB).';return;}
     const bytes=new Uint8Array(12);
     crypto.getRandomValues(bytes);
