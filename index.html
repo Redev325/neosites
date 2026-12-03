@@ -18,6 +18,35 @@ h2{font-size:21px;margin:0 0 7px;letter-spacing:-.5px}.sub{color:var(--muted);fo
 
 .wordmark-crop{display:inline-block;position:relative;width:4.7em;height:1.68em;overflow:hidden;vertical-align:middle;flex:none;line-height:1}
 .wordmark-crop img{position:absolute;display:block;width:148.5%!important;max-width:none!important;height:auto!important;left:-31.2%;top:-92%;margin:0!important;padding:0!important;object-fit:initial!important}
+
+/* NeoSites red galaxy background */
+html{min-height:100%;background:#08050b}
+body{
+  position:relative;
+  isolation:isolate;
+  overflow-x:hidden;
+  background:
+    radial-gradient(ellipse at 18% 22%,#8e102b55 0%,transparent 38%),
+    radial-gradient(ellipse at 82% 14%,#5e102b66 0%,transparent 34%),
+    radial-gradient(ellipse at 52% 78%,#a20d3033 0%,transparent 42%),
+    radial-gradient(ellipse at 72% 58%,#3c102b55 0%,transparent 37%),
+    radial-gradient(ellipse at 50% 45%,#160b1b 0%,#08050b 76%);
+  background-attachment:fixed;
+}
+#neoGalaxyParticles{
+  position:fixed;
+  inset:0;
+  z-index:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  opacity:.9;
+}
+body>*:not(#neoGalaxyParticles){position:relative;z-index:1}
+@media(prefers-reduced-motion:reduce){
+  #neoGalaxyParticles{opacity:.55}
+}
+
 </style>
 </head>
 <body>
@@ -212,6 +241,60 @@ guestButton.addEventListener('click',()=>{
   else sessionStorage.setItem('neosites_guest','true');
   window.location.href='home.html';
 });
+</script>
+<canvas id="neoGalaxyParticles" aria-hidden="true"></canvas>
+<script>
+(()=>{
+  const canvas=document.getElementById('neoGalaxyParticles');
+  if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  if(!ctx)return;
+  let width=0,height=0,dpr=1,stars=[],frame=0;
+  const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const makeStars=()=>{
+    const count=Math.min(150,Math.max(65,Math.floor(width*height/10500)));
+    stars=Array.from({length:count},()=>({
+      x:Math.random()*width,y:Math.random()*height,
+      r:.35+Math.random()*1.35,
+      a:.2+Math.random()*.7,
+      phase:Math.random()*Math.PI*2,
+      speed:.003+Math.random()*.012,
+      drift:(Math.random()-.5)*.08
+    }));
+  };
+  const resize=()=>{
+    dpr=Math.min(window.devicePixelRatio||1,1.6);
+    width=window.innerWidth;height=window.innerHeight;
+    canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
+    canvas.style.width=width+'px';canvas.style.height=height+'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    makeStars();draw();
+  };
+  const draw=()=>{
+    ctx.clearRect(0,0,width,height);
+    const glow=ctx.createRadialGradient(width*.5,height*.45,0,width*.5,height*.45,Math.max(width,height)*.72);
+    glow.addColorStop(0,'rgba(130,12,43,.10)');
+    glow.addColorStop(.55,'rgba(92,10,36,.045)');
+    glow.addColorStop(1,'rgba(5,3,9,0)');
+    ctx.fillStyle=glow;ctx.fillRect(0,0,width,height);
+    for(const star of stars){
+      const twinkle=reduced?1:(.58+.42*Math.sin(frame*star.speed+star.phase));
+      const alpha=star.a*twinkle;
+      ctx.beginPath();
+      ctx.fillStyle='rgba(255,190,205,'+alpha+')';
+      ctx.shadowBlur=star.r>1.1?9:4;
+      ctx.shadowColor='rgba(255,45,92,.8)';
+      ctx.arc(star.x,star.y,star.r,0,Math.PI*2);
+      ctx.fill();
+      if(!reduced){star.x+=star.drift; if(star.x<0)star.x=width;if(star.x>width)star.x=0;}
+    }
+    ctx.shadowBlur=0;
+    frame++;
+    if(!reduced)requestAnimationFrame(draw);
+  };
+  window.addEventListener('resize',resize,{passive:true});
+  resize();
+})();
 </script>
 </body>
 </html>
