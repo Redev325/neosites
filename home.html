@@ -61,6 +61,17 @@ a{color:#fff;border:1px solid #5b1d28}
 .delete-card-button[hidden]{display:none!important}
 .cards-empty{margin:0;padding:17px;border:1px dashed #56313a;border-radius:13px;color:#aaaab5;font-size:13px;text-align:center}
 .cards-empty[hidden]{display:none!important}
+.owner-db-access{margin:24px 0 0;padding:16px;text-align:left;border:1px solid #5b2630;border-radius:14px;background:#170d12}
+.owner-db-access[hidden]{display:none!important}
+.owner-db-access h3{margin:0 0 7px;font-size:14px}
+.owner-db-access p{margin:0 0 12px;font-size:12px;color:#aaaab5}
+.owner-db-access label{display:block;margin:10px 0;color:#d5d5dd;font-size:12px;font-weight:700}
+.owner-db-access input{display:block;width:100%;margin-top:6px;padding:10px 12px;border:1px solid #343440;border-radius:9px;background:#101016;color:#fff;font:inherit}
+.owner-db-access button{margin:8px 8px 0 0;padding:9px 12px;border:0;border-radius:8px;background:linear-gradient(100deg,#f12b3b,#ff5967);color:white;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.owner-db-access button.secondary{background:#29212a;border:1px solid #4a3942}
+.owner-db-status{font-size:12px!important;color:#ff8993!important;overflow-wrap:anywhere}
+.owner-db-sql{display:block;width:100%;min-height:74px;margin-top:10px;padding:9px;border:1px solid #4d343c;border-radius:8px;background:#0d0d12;color:#ffcad0;font:11px/1.5 ui-monospace,monospace;overflow-wrap:anywhere}
+.owner-db-sql[hidden]{display:none!important}
 
 </style>
 </head>
@@ -84,6 +95,19 @@ a{color:#fff;border:1px solid #5b1d28}
     </div>
     <div class="cards-grid" id="cardsGrid"></div>
     <p class="cards-empty" id="cardsEmpty">No cards have been published yet.</p>
+  </section>
+  <section class="owner-db-access" id="ownerDbAccess" hidden>
+    <h3>Private owner database access</h3>
+    <p>This is separate from public NeoSites account creation. Use the permanent owner sign-in configured in Supabase. Visitor signup remains email-free.</p>
+    <form id="ownerAuthForm">
+      <label>Owner sign-in email<input type="email" name="email" autocomplete="username" required></label>
+      <label>Owner sign-in password<input type="password" name="password" autocomplete="current-password" required></label>
+      <button type="submit" id="ownerAuthSubmit">Connect owner access</button>
+      <button type="button" class="secondary" id="ownerSignOut" hidden>Sign out of owner database</button>
+    </form>
+    <p class="owner-db-status" id="ownerDbStatus" role="status" aria-live="polite"></p>
+    <textarea class="owner-db-sql" id="ownerSetupSql" readonly hidden></textarea>
+    <button type="button" class="secondary" id="copyOwnerSetupSql" hidden>Copy owner setup SQL</button>
   </section>
   <p id="copyStatus" role="status" aria-live="polite"></p>
   <a href="index.html">Back to account screen</a>
@@ -118,6 +142,8 @@ a{color:#fff;border:1px solid #5b1d28}
   </section>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="neosites-client.js"></script>
 <script>
 const welcomeTitle=document.getElementById('welcomeTitle');
 const welcomeText=document.getElementById('welcomeText');
@@ -157,29 +183,51 @@ function saveAccount(account){
   savedAccount=account;
 }
 
-function getPublishedCards(){
+let sharedCards=[];
+let isDatabaseOwner=false;
+function getLocalCards(){
   try{
     const value=JSON.parse(localStorage.getItem('neosites_cards')||'[]');
     return Array.isArray(value)?value.filter(card=>card&&typeof card.id==='string'&&typeof card.title==='string'&&typeof card.description==='string'):[];
   }catch(error){return [];}
 }
+function getPublishedCards(){
+  const sharedIds=new Set(sharedCards.map(card=>card.id));
+  return [...sharedCards,...getLocalCards().filter(card=>!sharedIds.has(card.id))];
+}
+async function refreshSharedCards(){
+  if(!window.NeoSitesDB||!window.NeoSitesDB.configured)return;
+  try{
+    sharedCards=await window.NeoSitesDB.listCards();
+    isDatabaseOwner=await window.NeoSitesDB.isOwner();
+    updateAccountView();
+    renderCards();
+  }catch(error){
+    document.getElementById('copyStatus').textContent='Shared cards could not be loaded: '+(error.message||'Database unavailable.');
+  }
+}
 function isCurrentOwner(){
   return !!(savedAccount&&savedAccount.id==='NS-0000000000000001'&&sessionStorage.getItem('neosites_guest')!=='true');
 }
-function deleteCardById(cardId){
-  if(!isCurrentOwner())return;
-  const cards=getPublishedCards();
-  const selected=cards.find(item=>item.id===cardId);
+async function deleteCardById(cardId){
+  const selected=getPublishedCards().find(item=>item.id===cardId);
   if(!selected)return;
+  if(selected._shared){
+    if(!isDatabaseOwner)return;
+  }else if(!isCurrentOwner())return;
   if(!window.confirm('Delete "'+selected.title+'"? This cannot be undone.'))return;
-  const remaining=cards.filter(item=>item.id!==cardId);
   try{
-    localStorage.setItem('neosites_cards',JSON.stringify(remaining));
-    renderCards();
-    const status=document.getElementById('copyStatus');
-    status.textContent='Card deleted.';
+    if(selected._shared){
+      await window.NeoSitesDB.deleteCard(cardId);
+      await refreshSharedCards();
+    }else{
+      const remaining=getLocalCards().filter(item=>item.id!==cardId);
+      localStorage.setItem('neosites_cards',JSON.stringify(remaining));
+      renderCards();
+    }
+    document.getElementById('copyStatus').textContent='Card deleted.';
   }catch(error){
-    window.alert('The card could not be deleted in this browser.');
+    window.alert('The card could not be deleted: '+(error.message||'Please try again.'));
   }
 }
 function renderCards(){
@@ -188,7 +236,6 @@ function renderCards(){
   if(!grid||!empty)return;
   grid.replaceChildren();
   const cards=getPublishedCards().sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
-  const isOwner=isCurrentOwner();
   for(const card of cards){
     const item=document.createElement('article');
     item.className='site-card-item';
@@ -204,7 +251,7 @@ function renderCards(){
     openLabel.textContent='OPEN CARD →';
     link.append(title,description,openLabel);
     item.append(link);
-    if(isOwner){
+    if(card._shared?isDatabaseOwner:isCurrentOwner()){
       const remove=document.createElement('button');
       remove.type='button';
       remove.className='delete-card-button';
@@ -224,7 +271,8 @@ function updateAccountView(){
   const ownerTag=document.getElementById('ownerTag');
   const isOwner=isAccount&&savedAccount.id==='NS-0000000000000001';
   ownerTag.hidden=!isOwner;
-  document.getElementById('createCardButton').hidden=!isOwner;
+  document.getElementById('ownerDbAccess').hidden=!isOwner;
+  document.getElementById('createCardButton').hidden=!isDatabaseOwner;
   if(isAccount){
     welcomeTitle.textContent='Welcome, '+savedAccount.username;
     welcomeText.textContent='Your profile is saved in this browser. Keep your NeoSites ID for reference.';
@@ -322,7 +370,59 @@ let savedAccountCandidate=readAccount();
 savedAccount=savedAccountCandidate;
 updateAccountView();
 renderCards();
+refreshSharedCards();
 if(window.location.hash==='#settings'&&savedAccount&&sessionStorage.getItem('neosites_guest')!=='true')openSettings();
+
+const ownerAuthForm=document.getElementById('ownerAuthForm');
+ownerAuthForm.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const form=new FormData(ownerAuthForm);
+  const email=String(form.get('email')||'').trim();
+  const password=String(form.get('password')||'');
+  const status=document.getElementById('ownerDbStatus');
+  const submit=document.getElementById('ownerAuthSubmit');
+  submit.disabled=true;
+  status.textContent='Connecting to the owner database…';
+  try{
+    const result=await window.NeoSitesDB.signInOwner(email,password);
+    isDatabaseOwner=result.isOwner;
+    document.getElementById('ownerSignOut').hidden=false;
+    if(result.isOwner){
+      status.textContent='Owner database access connected. Shared card publishing is enabled.';
+      document.getElementById('ownerSetupSql').hidden=true;
+      document.getElementById('copyOwnerSetupSql').hidden=true;
+      document.getElementById('createCardButton').hidden=false;
+    }else{
+      const sql="insert into public.neosites_site_settings (singleton, owner_user_id) values (true, '"+result.user.id+"'::uuid) on conflict (singleton) do update set owner_user_id=excluded.owner_user_id, updated_at=now();";
+      document.getElementById('ownerSetupSql').value=sql;
+      document.getElementById('ownerSetupSql').hidden=false;
+      document.getElementById('copyOwnerSetupSql').hidden=false;
+      status.textContent='Signed in, but this Auth user is not mapped as NeoSites owner yet. Copy the setup SQL below and run it once in Supabase SQL Editor.';
+    }
+    updateAccountView();
+    renderCards();
+  }catch(error){
+    status.textContent=error.message||'Owner sign-in failed.';
+  }finally{
+    submit.disabled=false;
+  }
+});
+document.getElementById('ownerSignOut').addEventListener('click',async()=>{
+  const status=document.getElementById('ownerDbStatus');
+  try{
+    await window.NeoSitesDB.signOut();
+    isDatabaseOwner=false;
+    document.getElementById('ownerSignOut').hidden=true;
+    status.textContent='Signed out of owner database access.';
+    updateAccountView();
+    renderCards();
+  }catch(error){status.textContent=error.message||'Could not sign out.';}
+});
+document.getElementById('copyOwnerSetupSql').addEventListener('click',async()=>{
+  const sql=document.getElementById('ownerSetupSql').value;
+  try{await navigator.clipboard.writeText(sql);document.getElementById('ownerDbStatus').textContent='Owner setup SQL copied. Paste it into the Supabase SQL Editor and run it once.';}
+  catch(error){document.getElementById('ownerDbStatus').textContent='Copy unavailable. Select the SQL text above and copy it.';}
+});
 document.getElementById('copyId').addEventListener('click',async()=>{
   if(!savedAccount||!savedAccount.id)return;
   const copyStatus=document.getElementById('copyStatus');
