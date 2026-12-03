@@ -54,6 +54,13 @@ a{color:#fff;border:1px solid #5b1d28}
 .admin-empty{padding:10px;border:1px dashed #56313a;border-radius:9px;color:#aaaab5;font-size:12px;text-align:center}
 .admin-empty[hidden]{display:none!important}
 .admin-status{min-height:16px;margin:9px 0 0;color:#ff8993;font-size:11px}
+.admin-add-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin:12px 0 14px;padding:12px;border:1px solid #4b2933;border-radius:10px;background:#120d12}
+.admin-add-form label{display:block;min-width:0;color:#d5d5dd;font-size:11px;font-weight:750}
+.admin-add-form input{display:block;width:100%;margin-top:6px;padding:10px 11px;border:1px solid #44343e;border-radius:8px;background:#0f0f14;color:#fff;font:inherit;font-size:13px;letter-spacing:.6px}
+.admin-add-form button{margin:0;padding:10px 12px;border:0;border-radius:8px;background:linear-gradient(100deg,#f12b3b,#ff5967);color:#fff;font:inherit;font-size:11px;font-weight:850;cursor:pointer}
+.admin-add-form button:disabled{opacity:.6;cursor:wait}
+.admin-row-id{display:block;margin-top:3px;color:#ff8993;font:10px ui-monospace,monospace}
+@media(max-width:460px){.admin-add-form{grid-template-columns:1fr}.admin-add-form button{justify-self:start}}
 
 /* Owner-created cards */
 .cards-section{width:100%;margin:28px 0 0;text-align:left;border-top:1px solid #35242b;padding-top:22px}
@@ -128,7 +135,13 @@ a{color:#fff;border:1px solid #5b1d28}
   </section>
   <section class="admin-management" id="adminManagement" hidden aria-labelledby="adminManagementTitle">
     <h3 id="adminManagementTitle">NeoSites admins</h3>
-    <p>Admins can delete any comment. To promote someone, use the Make admin button on one of their comments. Only the owner can grant or revoke admin status.</p>
+    <p>Admins can delete any comment. Promote someone from their comment or enter their NeoSites ID below. Only the owner can grant or revoke admin status.</p>
+    <form class="admin-add-form" id="grantAdminByIdForm">
+      <label for="adminNeoIdInput">Add admin by NeoSites ID
+        <input id="adminNeoIdInput" name="neoId" type="text" maxlength="19" placeholder="NS-1234567890ABCDEF" pattern="NS-[0-9A-Fa-f]{16}" autocomplete="off" required>
+      </label>
+      <button type="submit" id="grantAdminByIdButton">Make admin</button>
+    </form>
     <div class="admin-list" id="adminList"></div>
     <p class="admin-empty" id="adminEmpty" hidden>No admins have been appointed.</p>
     <p class="admin-status" id="adminStatus" role="status" aria-live="polite"></p>
@@ -226,6 +239,15 @@ async function refreshSharedCards(){
   try{
     sharedCards=await window.NeoSitesDB.listCards();
     isDatabaseOwner=await window.NeoSitesDB.isOwner();
+    if(savedAccount&&sessionStorage.getItem('neosites_guest')!=='true'&&!isCurrentOwner()){
+      const previousId=savedAccount.id;
+      const identity=await window.NeoSitesDB.ensureNeoIdentity(savedAccount.username,false);
+      if(identity.neoId&&identity.neoId!==previousId){
+        savedAccount={...savedAccount,id:identity.neoId};
+        saveAccount(savedAccount);
+        document.getElementById('copyStatus').textContent='Your account ID is now server-verified: '+identity.neoId+'.';
+      }
+    }
     isDatabaseAdmin=await window.NeoSitesDB.isAdmin();
     adminMembers=isDatabaseOwner?await window.NeoSitesDB.listAdmins():[];
     updateAccountView();
@@ -278,6 +300,12 @@ function renderAdminManagement(){
     const meta=document.createElement('small');
     meta.textContent='Admin since '+new Date(member.created_at).toLocaleDateString();
     label.append(meta);
+    if(member.neo_id){
+      const neoId=document.createElement('span');
+      neoId.className='admin-row-id';
+      neoId.textContent=member.neo_id;
+      label.append(neoId);
+    }
     const revoke=document.createElement('button');
     revoke.type='button';
     revoke.textContent='Revoke admin';
@@ -502,6 +530,27 @@ document.getElementById('ownerSignOut').addEventListener('click',async()=>{
     renderAdminManagement();
   }catch(error){status.textContent=error.message||'Could not sign out.';}
 });
+document.getElementById('grantAdminByIdForm').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const form=event.currentTarget;
+  const input=document.getElementById('adminNeoIdInput');
+  const submit=document.getElementById('grantAdminByIdButton');
+  const status=document.getElementById('adminStatus');
+  const neoId=String(new FormData(form).get('neoId')||'').trim().toUpperCase();
+  submit.disabled=true;
+  status.textContent='Looking up NeoSites ID…';
+  try{
+    const member=await window.NeoSitesDB.grantAdminByNeoId(neoId);
+    input.value='';
+    status.textContent=(member.display_name||neoId)+' ('+neoId+') is now an admin.';
+    await refreshSharedCards();
+  }catch(error){
+    status.textContent=error.message||'Could not add this admin.';
+  }finally{
+    submit.disabled=false;
+  }
+});
+
 document.getElementById('copyOwnerSetupSql').addEventListener('click',async()=>{
   const sql=document.getElementById('ownerSetupSql').value;
   try{await navigator.clipboard.writeText(sql);document.getElementById('ownerDbStatus').textContent='Owner setup SQL copied. Paste it into the Supabase SQL Editor and run it once.';}
