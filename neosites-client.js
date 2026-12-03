@@ -73,6 +73,64 @@
     return !!(data && data.owner_user_id === user.id);
   }
 
+  async function currentUserId() {
+    const user = await currentUser();
+    return user ? user.id : null;
+  }
+
+  async function isAdmin(userId) {
+    const targetId = userId || await currentUserId();
+    if (!targetId) return false;
+    const { data, error } = await client
+      .from('neosites_admins')
+      .select('user_id')
+      .eq('user_id', targetId)
+      .maybeSingle();
+    if (error) throw error;
+    return !!data;
+  }
+
+  async function listAdmins() {
+    const { data, error } = await client
+      .from('neosites_admins')
+      .select('user_id,display_name,created_at')
+      .order('created_at', { ascending: true });
+    if (error) throw error;
+    return data || [];
+  }
+
+  async function grantAdmin(userId, displayName) {
+    if (!(await isOwner())) {
+      throw new Error('Only the NeoSites owner can grant admin status.');
+    }
+    const targetId = String(userId || '').trim();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetId)) {
+      throw new Error('That commenter does not have a valid account ID.');
+    }
+    const ownerId = await currentUserId();
+    if (targetId === ownerId) return;
+    const name = String(displayName || 'Admin').trim().slice(0, 32) || 'Admin';
+    const { error } = await client
+      .from('neosites_admins')
+      .insert({ user_id: targetId, granted_by: ownerId, display_name: name });
+    if (error) {
+      if (error.code === '23505') throw new Error('This user is already an admin.');
+      throw error;
+    }
+  }
+
+  async function revokeAdmin(userId) {
+    if (!(await isOwner())) {
+      throw new Error('Only the NeoSites owner can revoke admin status.');
+    }
+    const targetId = String(userId || '').trim();
+    const { error } = await client
+      .from('neosites_admins')
+      .delete()
+      .eq('user_id', targetId);
+    if (error) throw error;
+  }
+
   async function signInOwner(email, password) {
     const { data, error } = await client.auth.signInWithPassword({
       email: String(email || '').trim(),
@@ -128,7 +186,7 @@
   async function ensureCommentIdentity() {
     const user = await currentUser();
     if (user && user.is_anonymous) return user;
-    if (user && await isOwner()) return user;
+    if (user && (await isOwner() || await isAdmin(user.id))) return user;
     if (user) {
       const { error: signOutError } = await client.auth.signOut();
       if (signOutError) throw signOutError;
@@ -140,7 +198,7 @@
 
   async function addComment(cardId, authorName, body) {
     const user = await ensureCommentIdentity();
-    if (!user || (!user.is_anonymous && !(await isOwner()))) {
+    if (!user || (!user.is_anonymous && !(await isOwner()) && !(await isAdmin(user.id)))) {
       throw new Error('This account is not allowed to post comments.');
     }
     const { data, error } = await client
@@ -167,6 +225,11 @@
     listCards,
     getCard,
     isOwner,
+    currentUserId,
+    isAdmin,
+    listAdmins,
+    grantAdmin,
+    revokeAdmin,
     signInOwner,
     signOut,
     createCard,
