@@ -15,6 +15,9 @@ h2{font-size:21px;margin:0 0 7px;letter-spacing:-.5px}.sub{color:var(--muted);fo
 .field{display:block;margin:0 0 15px}.field span{display:block;font-size:12px;font-weight:650;color:#d5d5dd;margin-bottom:8px}.field input{width:100%;border:1px solid #343440;background:#101016;border-radius:11px;padding:13px 14px;color:white;font:inherit;outline:none}.field input:focus{border-color:var(--red);box-shadow:0 0 0 3px #f12b3b25}.primary,.guest{width:100%;border-radius:11px;padding:13px 16px;font:inherit;font-weight:750;cursor:pointer;transition:transform .15s,border-color .15s}.primary{border:0;background:linear-gradient(100deg,var(--red),var(--red2));color:#fff;margin-top:5px}.guest{background:#1b1b23;border:1px solid #383844;color:#f2f2f5;margin-top:14px}.primary:hover,.guest:hover{transform:translateY(-1px)}.divider{display:flex;align-items:center;gap:12px;color:#777784;font-size:11px;margin:19px 0 3px}.divider:before,.divider:after{content:"";height:1px;background:var(--line);flex:1}.note{font-size:11px;color:#858592;text-align:center;line-height:1.6;margin:19px 4px 0}.status{min-height:18px;color:#ff8993;font-size:12px;text-align:center;margin-top:12px}.hidden{display:none!important}
 @media(max-width:420px){body{padding:18px}.card{padding:21px}.brand img{width:66px;height:66px}}
 
+
+.wordmark-crop{display:inline-block;position:relative;width:4.7em;height:1.38em;overflow:hidden;vertical-align:middle;flex:none;line-height:1}
+.wordmark-crop img{position:absolute;display:block;width:148.5%!important;max-width:none!important;height:auto!important;left:-31.2%;top:-135.1%;margin:0!important;padding:0!important;object-fit:initial!important}
 </style>
 </head>
 <body>
@@ -22,7 +25,7 @@ h2{font-size:21px;margin:0 0 7px;letter-spacing:-.5px}.sub{color:var(--muted);fo
 <main class="shell">
   <header class="brand">
     <img src="neositeslogo.png" alt="NeoSites logo">
-    <h1>Welcome to <span>NeoSites</span></h1>
+    <h1>Welcome to <span class="wordmark-crop"><img src="Neositewordlogo.png" alt="NeoSites"></span></h1>
     <p>Your space on the web starts here.</p>
   </header>
   <section class="card" aria-label="Account access">
