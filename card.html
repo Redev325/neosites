@@ -23,6 +23,9 @@ h1{font-size:clamp(25px,5vw,36px);letter-spacing:-.8px;margin:0 0 22px;overflow-
 .meta{color:#898590;font-size:11px;margin-top:28px;padding-top:16px;border-top:1px solid #35242b}
 .back-link{display:inline-flex;margin-top:24px;padding:11px 15px;border:1px solid #74313b;border-radius:10px;color:#fff;text-decoration:none;font-size:13px;font-weight:800}
 .back-link:hover{border-color:#ff5967}
+.delete-card-button{display:inline-flex;margin:24px 0 0 10px;padding:11px 15px;border:1px solid #8c2835;border-radius:10px;background:#351219;color:#ffb4bc;text-decoration:none;font-size:13px;font-weight:850;cursor:pointer}
+.delete-card-button:hover,.delete-card-button:focus-visible{background:#5a1723;border-color:#ff5967;outline:none}
+.delete-card-button[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -34,6 +37,7 @@ h1{font-size:clamp(25px,5vw,36px);letter-spacing:-.8px;margin:0 0 22px;overflow-
     <p class="meta" id="cardMeta"></p>
   </article>
   <a class="back-link" href="home.html">← Back to NeoSites</a>
+  <button class="delete-card-button" id="deleteCardButton" type="button" hidden>Delete card</button>
 </main>
 <script>
 const params=new URLSearchParams(window.location.search);
@@ -79,6 +83,24 @@ function cleanRichHtml(source){
   for(const child of [...parsed.body.childNodes])copyNode(child,output);
   return output;
 }
+function isCurrentOwner(){
+  try{
+    const account=JSON.parse(localStorage.getItem('neosites_account')||'null');
+    return !!(account&&account.id==='NS-0000000000000001'&&sessionStorage.getItem('neosites_guest')!=='true');
+  }catch(error){return false;}
+}
+function deleteCurrentCard(){
+  if(!isCurrentOwner()||!card)return;
+  if(!window.confirm('Delete "'+card.title+'"? This cannot be undone.'))return;
+  try{
+    const current=JSON.parse(localStorage.getItem('neosites_cards')||'[]');
+    const list=Array.isArray(current)?current:[];
+    localStorage.setItem('neosites_cards',JSON.stringify(list.filter(item=>item&&item.id!==cardId)));
+    window.location.replace('home.html');
+  }catch(error){
+    window.alert('The card could not be deleted in this browser.');
+  }
+}
 if(card){
   document.title=card.title+' — NeoSites';
   document.getElementById('cardTitle').textContent=card.title;
@@ -91,6 +113,9 @@ if(card){
     content.append(paragraph);
   }
   document.getElementById('cardMeta').textContent='Published on '+new Date(card.createdAt||Date.now()).toLocaleDateString();
+  const deleteButton=document.getElementById('deleteCardButton');
+  deleteButton.hidden=!isCurrentOwner();
+  deleteButton.addEventListener('click',deleteCurrentCard);
 }else{
   document.getElementById('cardContent').innerHTML='<h1>Card not found</h1><p class="description">This card is not saved in this browser. Cards currently stay in the browser where they were created.</p>';
 }
