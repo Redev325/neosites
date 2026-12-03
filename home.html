@@ -96,6 +96,26 @@ a{color:#fff;border:1px solid #5b1d28}
 
 .wordmark-crop{display:inline-block;position:relative;width:4.7em;height:1.68em;overflow:hidden;vertical-align:middle;flex:none;line-height:1}
 .wordmark-crop img{position:absolute;display:block;width:148.5%!important;max-width:none!important;height:auto!important;left:-31.2%;top:-92%;margin:0!important;padding:0!important;object-fit:initial!important}
+
+.walmart-management{margin:18px 0 0;padding:16px;text-align:left;border:1px solid #285b83;border-radius:14px;background:#101721}
+.walmart-management[hidden]{display:none!important}
+.walmart-management h3{margin:0 0 7px;font-size:14px}
+.walmart-management p{margin:0 0 12px;color:#aaaab5;font-size:12px}
+.walmart-role-add-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin:12px 0 14px;padding:12px;border:1px solid #254a6b;border-radius:10px;background:#0c141d}
+.walmart-role-add-form label{display:block;min-width:0;color:#d5d5dd;font-size:11px;font-weight:750}
+.walmart-role-add-form input{display:block;width:100%;margin-top:6px;padding:10px 11px;border:1px solid #34495c;border-radius:8px;background:#0b1118;color:#fff;font:inherit;font-size:13px;letter-spacing:.6px}
+.walmart-role-add-form button{margin:0;padding:10px 12px;border:0;border-radius:8px;background:linear-gradient(100deg,#0876c9,#00a5e8);color:#fff;font:inherit;font-size:11px;font-weight:850;cursor:pointer}
+.walmart-role-add-form button:disabled{opacity:.6;cursor:wait}
+.walmart-role-list{display:grid;gap:8px}
+.walmart-role-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border:1px solid #2a4053;border-radius:10px;background:#111b26}
+.walmart-role-label{min-width:0;overflow-wrap:anywhere;font-size:13px;font-weight:800}
+.walmart-role-row small{display:block;margin-top:3px;color:#91a2b3;font-size:10px;font-weight:500}
+.walmart-role-row button{flex:none;margin:0;padding:7px 10px;border:1px solid #386386;border-radius:8px;background:#132b40;color:#d5efff;font-size:11px}
+.walmart-role-empty{padding:10px;border:1px dashed #35546d;border-radius:9px;color:#aaaab5;font-size:12px;text-align:center}
+.walmart-role-empty[hidden]{display:none!important}
+.walmart-role-status{min-height:16px;margin:9px 0 0;color:#83c9f5;font-size:11px}
+.walmart-role-account-badge{display:inline-block;width:76px;height:24px;object-fit:contain;vertical-align:middle;margin-left:8px}
+@media(max-width:460px){.walmart-role-add-form{grid-template-columns:1fr}.walmart-role-add-form button{justify-self:start}}
 </style>
 </head>
 <body>
@@ -106,6 +126,7 @@ a{color:#fff;border:1px solid #5b1d28}
   <h1 id="welcomeTitle">You're in <span class="wordmark-crop"><img src="Neositewordlogo.png" alt="NeoSites"></span></h1>
   <span class="owner-tag" id="ownerTag" hidden>OWNER</span>
   <span class="home-admin-tag" id="accountAdminTag" hidden>ADMIN</span>
+  <img class="walmart-role-account-badge" id="accountWalmartBadge" src="Walmartbadge.png" alt="Walmart role" title="Walmart role" hidden>
   <p id="welcomeText">Guest access is active. This is the starting point for the NeoSites homepage.</p>
   <section class="id-card" id="idCard" hidden>
     <span class="id-label">Your NeoSites ID</span>
@@ -145,6 +166,19 @@ a{color:#fff;border:1px solid #5b1d28}
     <div class="admin-list" id="adminList"></div>
     <p class="admin-empty" id="adminEmpty" hidden>No admins have been appointed.</p>
     <p class="admin-status" id="adminStatus" role="status" aria-live="polite"></p>
+  </section>
+  <section class="walmart-management" id="walmartManagement" hidden aria-labelledby="walmartManagementTitle">
+    <h3 id="walmartManagementTitle">Walmart role assignments</h3>
+    <p>Assign the Walmart badge to any registered member by NeoSites ID. This role is separate from ADMIN and does not grant comment-moderation permissions.</p>
+    <form class="walmart-role-add-form" id="grantWalmartByIdForm">
+      <label for="walmartNeoIdInput">Add Walmart role by NeoSites ID
+        <input id="walmartNeoIdInput" name="neoId" type="text" maxlength="19" placeholder="NS-1234567890ABCDEF" pattern="NS-[0-9A-Fa-f]{16}" autocomplete="off" required>
+      </label>
+      <button type="submit" id="grantWalmartByIdButton">Assign Walmart role</button>
+    </form>
+    <div class="walmart-role-list" id="walmartRoleList"></div>
+    <p class="walmart-role-empty" id="walmartRoleEmpty" hidden>No Walmart roles have been assigned.</p>
+    <p class="walmart-role-status" id="walmartRoleStatus" role="status" aria-live="polite"></p>
   </section>
   <p id="copyStatus" role="status" aria-live="polite"></p>
   <a href="index.html">Back to account screen</a>
@@ -224,6 +258,8 @@ let sharedCards=[];
 let isDatabaseOwner=false;
 let isDatabaseAdmin=false;
 let adminMembers=[];
+let isDatabaseWalmart=false;
+let walmartMembers=[];
 function getLocalCards(){
   try{
     const value=JSON.parse(localStorage.getItem('neosites_cards')||'[]');
@@ -249,10 +285,13 @@ async function refreshSharedCards(){
       }
     }
     isDatabaseAdmin=await window.NeoSitesDB.isAdmin();
+    isDatabaseWalmart=await window.NeoSitesDB.isWalmartRole();
     adminMembers=isDatabaseOwner?await window.NeoSitesDB.listAdmins():[];
+    walmartMembers=isDatabaseOwner?await window.NeoSitesDB.listWalmartRoles():[];
     updateAccountView();
     renderCards();
     renderAdminManagement();
+    renderWalmartRoleManagement();
   }catch(error){
     document.getElementById('copyStatus').textContent='Shared cards could not be loaded: '+(error.message||'Database unavailable.');
   }
@@ -328,6 +367,52 @@ function renderAdminManagement(){
   empty.hidden=adminMembers.length>0;
 }
 
+function renderWalmartRoleManagement(){
+  const panel=document.getElementById('walmartManagement');
+  const list=document.getElementById('walmartRoleList');
+  const empty=document.getElementById('walmartRoleEmpty');
+  const status=document.getElementById('walmartRoleStatus');
+  if(!panel||!list||!empty||!status)return;
+  const ownerIsActive=isCurrentOwner()&&isDatabaseOwner;
+  panel.hidden=!ownerIsActive;
+  if(!ownerIsActive)return;
+  list.replaceChildren();
+  for(const member of walmartMembers){
+    const row=document.createElement('div');
+    row.className='walmart-role-row';
+    const label=document.createElement('div');
+    label.className='walmart-role-label';
+    label.textContent=member.display_name||'Walmart member';
+    const meta=document.createElement('small');
+    meta.textContent='Walmart role since '+new Date(member.created_at).toLocaleDateString();
+    label.append(meta);
+    if(member.neo_id){
+      const id=document.createElement('small');
+      id.textContent=member.neo_id;
+      label.append(id);
+    }
+    const revoke=document.createElement('button');
+    revoke.type='button';
+    revoke.textContent='Remove Walmart role';
+    revoke.addEventListener('click',async()=>{
+      if(!window.confirm('Remove the Walmart role from '+(member.display_name||member.neo_id||'this member')+'?'))return;
+      revoke.disabled=true;
+      status.textContent='Removing Walmart role…';
+      try{
+        await window.NeoSitesDB.revokeWalmartRole(member.user_id);
+        status.textContent='Walmart role removed.';
+        await refreshSharedCards();
+      }catch(error){
+        status.textContent='Could not remove Walmart role: '+(error.message||'Please retry.');
+        revoke.disabled=false;
+      }
+    });
+    row.append(label,revoke);
+    list.append(row);
+  }
+  empty.hidden=walmartMembers.length>0;
+}
+
 function renderCards(){
   const grid=document.getElementById('cardsGrid');
   const empty=document.getElementById('cardsEmpty');
@@ -371,8 +456,10 @@ function updateAccountView(){
   ownerTag.hidden=!isOwner;
   const accountAdminTag=document.getElementById('accountAdminTag');
   accountAdminTag.hidden=!isDatabaseAdmin;
+  document.getElementById('accountWalmartBadge').hidden=!(isAccount&&isDatabaseWalmart);
   document.getElementById('ownerDbAccess').hidden=!isOwner;
   document.getElementById('adminManagement').hidden=!(isOwner&&isDatabaseOwner);
+  document.getElementById('walmartManagement').hidden=!(isOwner&&isDatabaseOwner);
   document.getElementById('createCardButton').hidden=!(isOwner&&isDatabaseOwner);
   if(isAccount){
     welcomeTitle.textContent='Welcome, '+savedAccount.username;
@@ -523,6 +610,8 @@ document.getElementById('ownerSignOut').addEventListener('click',async()=>{
     isDatabaseOwner=false;
     isDatabaseAdmin=false;
     adminMembers=[];
+    isDatabaseWalmart=false;
+    walmartMembers=[];
     document.getElementById('ownerSignOut').hidden=true;
     status.textContent='Signed out of owner database access.';
     updateAccountView();
@@ -546,6 +635,27 @@ document.getElementById('grantAdminByIdForm').addEventListener('submit',async ev
     await refreshSharedCards();
   }catch(error){
     status.textContent=error.message||'Could not add this admin.';
+  }finally{
+    submit.disabled=false;
+  }
+});
+
+document.getElementById('grantWalmartByIdForm').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const form=event.currentTarget;
+  const input=document.getElementById('walmartNeoIdInput');
+  const submit=document.getElementById('grantWalmartByIdButton');
+  const status=document.getElementById('walmartRoleStatus');
+  const neoId=String(new FormData(form).get('neoId')||'').trim().toUpperCase();
+  submit.disabled=true;
+  status.textContent='Looking up NeoSites ID…';
+  try{
+    const member=await window.NeoSitesDB.grantWalmartRoleByNeoId(neoId);
+    input.value='';
+    status.textContent=(member.display_name||neoId)+' ('+neoId+') now has the Walmart role.';
+    await refreshSharedCards();
+  }catch(error){
+    status.textContent=error.message||'Could not assign the Walmart role.';
   }finally{
     submit.disabled=false;
   }
