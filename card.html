@@ -26,6 +26,9 @@ h1{font-size:clamp(25px,5vw,36px);letter-spacing:-.8px;margin:0 0 22px;overflow-
 .delete-card-button{display:inline-flex;margin:24px 0 0 10px;padding:11px 15px;border:1px solid #8c2835;border-radius:10px;background:#351219;color:#ffb4bc;text-decoration:none;font-size:13px;font-weight:850;cursor:pointer}
 .delete-card-button:hover,.delete-card-button:focus-visible{background:#5a1723;border-color:#ff5967;outline:none}
 .delete-card-button[hidden]{display:none!important}
+.edit-card-button{display:inline-flex;margin:24px 0 0 10px;padding:11px 15px;border:1px solid #b73546;border-radius:10px;background:linear-gradient(100deg,#751725,#bd253a);color:#fff;text-decoration:none;font-size:13px;font-weight:850;cursor:pointer}
+.edit-card-button:hover,.edit-card-button:focus-visible{background:linear-gradient(100deg,#982033,#e2344b);border-color:#ff8993;outline:none}
+.edit-card-button[hidden]{display:none!important}
 .comments-section{margin-top:30px;padding-top:22px;border-top:1px solid #35242b}
 .comments-section h2{margin:0 0 14px;font-size:20px}
 .comments-list{display:grid;gap:10px}
@@ -114,6 +117,7 @@ body{
     <p class="comments-status" id="commentsStatus" role="status" aria-live="polite"></p>
   </section>
   <a class="back-link" href="home.html">← Back to NeoSites</a>
+  <a class="edit-card-button" id="editCardButton" href="#" hidden>Edit card</a>
   <button class="delete-card-button" id="deleteCardButton" type="button" hidden>Delete card</button>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -217,10 +221,19 @@ function renderCard(){
     content.append(paragraph);
   }
   document.getElementById('cardMeta').textContent='Published on '+new Date(card.createdAt||Date.now()).toLocaleDateString();
+  const editButton=document.getElementById('editCardButton');
+  editButton.href='create-card.html?edit='+encodeURIComponent(cardId);
+  editButton.hidden=card._shared?true:!isCurrentOwner();
   const deleteButton=document.getElementById('deleteCardButton');
   deleteButton.hidden=card._shared?true:!isCurrentOwner();
   if(card._shared){
-    window.NeoSitesDB.isOwner().then(value=>{deleteButton.hidden=!value;}).catch(()=>{deleteButton.hidden=true;});
+    window.NeoSitesDB.isOwner().then(value=>{
+      editButton.hidden=!value;
+      deleteButton.hidden=!value;
+    }).catch(()=>{
+      editButton.hidden=true;
+      deleteButton.hidden=true;
+    });
   }
   deleteButton.onclick=deleteCurrentCard;
   document.getElementById('commentsSection').hidden=!card._shared;
