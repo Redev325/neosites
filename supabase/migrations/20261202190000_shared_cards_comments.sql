@@ -123,7 +123,7 @@ create policy "Visitors can post comments"
   with check (
     author_user_id = (select auth.uid())
     and (
-      coalesce((select (auth.jwt() ->> 'is_anonymous')::boolean), false)
+      coalesce(((select auth.jwt()) ->> 'is_anonymous')::boolean, false)
       or (select private.is_neosites_owner())
     )
   );
