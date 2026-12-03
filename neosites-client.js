@@ -337,6 +337,26 @@
     return mapCard(data);
   }
 
+  async function updateCard(cardId, card) {
+    const user = await currentUser();
+    if (!user || user.is_anonymous || !(await isOwner())) {
+      throw new Error('Owner database access is required to edit a shared card.');
+    }
+    const { data, error } = await client
+      .from('neosites_cards')
+      .update({
+        title: String(card.title || '').trim(),
+        description: String(card.description || ''),
+        content_html: String(card.contentHtml || ''),
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', cardId)
+      .select('id,title,description,content_html,owner_user_id,created_at,updated_at')
+      .single();
+    if (error) throw error;
+    return mapCard(data);
+  }
+
   async function deleteCard(cardId) {
     if (!(await isOwner())) throw new Error('Only the configured NeoSites owner can delete shared cards.');
     const { error } = await client.from('neosites_cards').delete().eq('id', cardId);
@@ -405,6 +425,7 @@
     signInOwner,
     signOut,
     createCard,
+    updateCard,
     deleteCard,
     listComments,
     addComment,
