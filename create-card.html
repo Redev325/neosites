@@ -116,6 +116,9 @@ body{
 <script>
 const OWNER_ID='NS-0000000000000001';
 const editor=document.getElementById('cardEditor');
+const editorParams=new URLSearchParams(window.location.search);
+const editingCardId=editorParams.get('edit');
+let editingCard=null;
 function getOwnerAccount(){
   try{
     const account=JSON.parse(localStorage.getItem('neosites_account')||'null');
@@ -370,6 +373,41 @@ async function initializeOwnerCreator(){
     return;
   }
 
+  const titleInput=document.querySelector('#cardForm input[name="title"]');
+  const pageHeading=document.querySelector('main h1');
+  const intro=document.querySelector('main .intro');
+  const submitButton=document.querySelector('#cardForm button[type="submit"]');
+  const cancelLink=document.querySelector('#cardForm a.cancel');
+
+  if(editingCardId){
+    status.textContent='Loading card for editing…';
+    try{
+      editingCard=await window.NeoSitesDB.getCard(editingCardId);
+      if(!editingCard){
+        status.textContent='This card could not be found. Return to NeoSites and open it again.';
+        return;
+      }
+      titleInput.value=editingCard.title||'';
+      if(editingCard.contentHtml){
+        editor.innerHTML=cleanRichHtml(editingCard.contentHtml);
+      }else{
+        editor.textContent=editingCard.description||'';
+      }
+      pageHeading.textContent='Edit card';
+      intro.textContent='Update the title and content of this card. Your changes will appear on its existing page.';
+      submitButton.textContent='Save changes';
+      cancelLink.href='card.html?id='+encodeURIComponent(editingCardId);
+      cancelLink.textContent='Cancel editing';
+      document.title='Edit card — NeoSites';
+      status.textContent='Editing '+(editingCard.title||'card')+'.';
+    }catch(error){
+      status.textContent='Could not load this card: '+(error.message||'Please retry.');
+      return;
+    }
+  }else{
+    cancelLink.href='home.html';
+  }
+
   document.getElementById('cardForm').addEventListener('submit',async event=>{
     event.preventDefault();
     const form=new FormData(event.currentTarget);
@@ -386,16 +424,15 @@ async function initializeOwnerCreator(){
     }
     const submit=event.currentTarget.querySelector('button[type="submit"]');
     submit.disabled=true;
-    status.textContent='Publishing shared card…';
+    status.textContent=editingCardId?'Saving card changes…':'Publishing shared card…';
     try{
-      const card=await window.NeoSitesDB.createCard({
-        title,
-        description:textContent.slice(0,2000),
-        contentHtml
-      });
-      window.location.href='card.html?id='+encodeURIComponent(card.id);
+      const payload={title,description:textContent.slice(0,2000),contentHtml};
+      const savedCard=editingCardId
+        ? await window.NeoSitesDB.updateCard(editingCardId,payload)
+        : await window.NeoSitesDB.createCard(payload);
+      window.location.href='card.html?id='+encodeURIComponent(savedCard.id);
     }catch(error){
-      status.textContent=error.message||'The card could not be published.';
+      status.textContent=error.message||(editingCardId?'The card could not be saved.':'The card could not be published.');
     }finally{
       submit.disabled=false;
     }
