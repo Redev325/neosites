@@ -74,7 +74,7 @@ try{
   const stored=JSON.parse(localStorage.getItem('neosites_cards')||'[]');
   if(Array.isArray(stored))cards=stored;
 }catch(error){}
-const card=cards.find(item=>item&&item.id===cardId);
+let card=cards.find(item=>item&&item.id===cardId)||null;
 function safeTextColor(value){
   const color=String(value||'').trim();
   if(!color||color.length>50||/^(inherit|initial|unset|revert|revert-layer|currentcolor|transparent)$/i.test(color))return null;
@@ -139,8 +139,6 @@ function deleteCurrentCard(){
     window.alert('The card could not be deleted in this browser.');
   }
 }
-let card=cards.find(item=>item&&item.id===cardId)||null;
-
 async function deleteCurrentCard(){
   if(!card)return;
   if(card._shared){
