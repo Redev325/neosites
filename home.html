@@ -98,7 +98,7 @@ a{color:#fff;border:1px solid #5b1d28}
   </section>
   <section class="owner-db-access" id="ownerDbAccess" hidden>
     <h3>Private owner database access</h3>
-    <p>This is separate from public NeoSites account creation. Use the permanent owner sign-in configured in Supabase. Visitor signup remains email-free.</p>
+    <p>This sign-in is only for the NeoSites owner; public account creation remains email-free. First <a href="https://supabase.com/dashboard/project/swejcozkzalxuanokrby/auth/users" target="_blank" rel="noopener noreferrer">create one permanent owner user in Supabase Auth</a>, then sign in here. The first sign-in displays a one-time SQL statement to map that user as the database owner.</p>
     <form id="ownerAuthForm">
       <label>Owner sign-in email<input type="email" name="email" autocomplete="username" required></label>
       <label>Owner sign-in password<input type="password" name="password" autocomplete="current-password" required></label>
@@ -213,7 +213,7 @@ async function deleteCardById(cardId){
   const selected=getPublishedCards().find(item=>item.id===cardId);
   if(!selected)return;
   if(selected._shared){
-    if(!isDatabaseOwner)return;
+    if(!isDatabaseOwner||!isCurrentOwner())return;
   }else if(!isCurrentOwner())return;
   if(!window.confirm('Delete "'+selected.title+'"? This cannot be undone.'))return;
   try{
@@ -251,7 +251,7 @@ function renderCards(){
     openLabel.textContent='OPEN CARD →';
     link.append(title,description,openLabel);
     item.append(link);
-    if(card._shared?isDatabaseOwner:isCurrentOwner()){
+    if(card._shared?(isDatabaseOwner&&isCurrentOwner()):isCurrentOwner()){
       const remove=document.createElement('button');
       remove.type='button';
       remove.className='delete-card-button';
@@ -272,7 +272,7 @@ function updateAccountView(){
   const isOwner=isAccount&&savedAccount.id==='NS-0000000000000001';
   ownerTag.hidden=!isOwner;
   document.getElementById('ownerDbAccess').hidden=!isOwner;
-  document.getElementById('createCardButton').hidden=!isDatabaseOwner;
+  document.getElementById('createCardButton').hidden=!(isOwner&&isDatabaseOwner);
   if(isAccount){
     welcomeTitle.textContent='Welcome, '+savedAccount.username;
     welcomeText.textContent='Your profile is saved in this browser. Keep your NeoSites ID for reference.';
