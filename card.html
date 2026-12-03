@@ -48,6 +48,14 @@ try{
   if(Array.isArray(stored))cards=stored;
 }catch(error){}
 const card=cards.find(item=>item&&item.id===cardId);
+function safeTextColor(value){
+  const color=String(value||'').trim();
+  if(!color||color.length>50||/^(inherit|initial|unset|revert|revert-layer|currentcolor|transparent)$/i.test(color))return null;
+  const simple=/^#[0-9a-f]{3,8}$/i.test(color)||/^[a-z]{1,24}$/i.test(color);
+  const functional=/^(rgb|rgba|hsl|hsla)\([0-9.%+/,\s-]+\)$/i.test(color);
+  if(!simple&&!functional)return null;
+  return typeof CSS!=='undefined'&&CSS.supports&&CSS.supports('color',color)?color:null;
+}
 function safeUrl(value,allowMailto=false){
   try{
     const url=new URL(value,window.location.href);
@@ -57,7 +65,7 @@ function safeUrl(value,allowMailto=false){
 }
 function cleanRichHtml(source){
   const parsed=new DOMParser().parseFromString(String(source||''),'text/html');
-  const allowed=new Set(['P','BR','H1','H2','H3','STRONG','B','EM','I','U','S','DEL','UL','OL','LI','BLOCKQUOTE','HR','A','IMG']);
+  const allowed=new Set(['P','DIV','SPAN','FONT','BR','H1','H2','H3','STRONG','B','EM','I','U','S','DEL','UL','OL','LI','BLOCKQUOTE','HR','A','IMG']);
   const blocked=new Set(['SCRIPT','STYLE','IFRAME','OBJECT','EMBED','SVG','MATH','TEMPLATE','FORM','INPUT','BUTTON','VIDEO','AUDIO']);
   function copyNode(node,parent){
     if(node.nodeType===Node.TEXT_NODE){parent.append(document.createTextNode(node.nodeValue||''));return;}
@@ -65,7 +73,10 @@ function cleanRichHtml(source){
     const tag=node.tagName;
     if(blocked.has(tag))return;
     if(!allowed.has(tag)){for(const child of [...node.childNodes])copyNode(child,parent);return;}
-    const clean=document.createElement(tag.toLowerCase());
+    const clean=document.createElement(tag==='FONT'?'span':tag.toLowerCase());
+    const rawColor=(node.style&&node.style.color)||(tag==='FONT'?node.getAttribute('color'):null);
+    const safeColor=safeTextColor(rawColor);
+    if(safeColor)clean.style.color=safeColor;
     if(tag==='A'){
       const href=safeUrl(node.getAttribute('href')||'',true);
       if(!href){for(const child of [...node.childNodes])copyNode(child,parent);return;}
