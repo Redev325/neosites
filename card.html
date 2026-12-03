@@ -319,7 +319,7 @@ async function loadComments(){
         tag.textContent='OWNER';
         authorWrap.append(tag);
       }
-      if(adminIds.has(comment.author_user_id)){
+      if(adminIds.has(comment.author_user_id)||comment.author_user_id===ownerUserId){
         const tag=document.createElement('span');
         tag.className='comment-admin-tag';
         tag.textContent='ADMIN';
