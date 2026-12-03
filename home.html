@@ -41,6 +41,19 @@ a{color:#fff;border:1px solid #5b1d28}
 .settings-status{min-height:17px;margin:8px 0 0;color:#ff8993;font-size:12px}
 @media(max-width:600px){.settings-trigger{right:12px;top:14px}.settings-panel{padding:19px}.wrap{margin-top:42px}}
 .owner-tag{display:inline-flex;align-items:center;vertical-align:middle;margin-left:9px;padding:4px 9px;border:1px solid #a92d3d;border-radius:999px;background:linear-gradient(100deg,#6f111d,#b51d31);color:#fff;font-size:10px;font-weight:900;letter-spacing:1.3px;line-height:1.2;box-shadow:0 0 16px #f12b3b38}.owner-tag[hidden]{display:none!important}
+.home-admin-tag{display:inline-flex;align-items:center;vertical-align:middle;margin-left:9px;padding:4px 9px;border:1px solid #a92d3d;border-radius:999px;background:linear-gradient(100deg,#6f111d,#b51d31);color:#fff;font-size:10px;font-weight:900;letter-spacing:1.3px;line-height:1.2;box-shadow:0 0 16px #f12b3b38}.home-admin-tag[hidden]{display:none!important}
+.admin-management{margin:20px 0 0;padding:16px;text-align:left;border:1px solid #5b2630;border-radius:14px;background:#170d12}
+.admin-management[hidden]{display:none!important}
+.admin-management h3{margin:0 0 7px;font-size:14px}
+.admin-management p{margin:0 0 12px;color:#aaaab5;font-size:12px}
+.admin-list{display:grid;gap:8px}
+.admin-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border:1px solid #41303a;border-radius:10px;background:#1b141b}
+.admin-row-name{min-width:0;overflow-wrap:anywhere;font-size:13px;font-weight:800}
+.admin-row small{display:block;margin-top:3px;color:#918a94;font-size:10px;font-weight:500}
+.admin-row button{flex:none;margin:0;padding:7px 10px;border:1px solid #8c2835;border-radius:8px;background:#351219;color:#ffb4bc;font-size:11px}
+.admin-empty{padding:10px;border:1px dashed #56313a;border-radius:9px;color:#aaaab5;font-size:12px;text-align:center}
+.admin-empty[hidden]{display:none!important}
+.admin-status{min-height:16px;margin:9px 0 0;color:#ff8993;font-size:11px}
 
 /* Owner-created cards */
 .cards-section{width:100%;margin:28px 0 0;text-align:left;border-top:1px solid #35242b;padding-top:22px}
@@ -82,6 +95,7 @@ a{color:#fff;border:1px solid #5b1d28}
   <img src="neositeslogo.png" alt="NeoSites logo">
   <h1 id="welcomeTitle">You're in NeoSites</h1>
   <span class="owner-tag" id="ownerTag" hidden>OWNER</span>
+  <span class="home-admin-tag" id="accountAdminTag" hidden>ADMIN</span>
   <p id="welcomeText">Guest access is active. This is the starting point for the NeoSites homepage.</p>
   <section class="id-card" id="idCard" hidden>
     <span class="id-label">Your NeoSites ID</span>
@@ -108,6 +122,13 @@ a{color:#fff;border:1px solid #5b1d28}
     <p class="owner-db-status" id="ownerDbStatus" role="status" aria-live="polite"></p>
     <textarea class="owner-db-sql" id="ownerSetupSql" readonly hidden></textarea>
     <button type="button" class="secondary" id="copyOwnerSetupSql" hidden>Copy owner setup SQL</button>
+  </section>
+  <section class="admin-management" id="adminManagement" hidden aria-labelledby="adminManagementTitle">
+    <h3 id="adminManagementTitle">NeoSites admins</h3>
+    <p>Admins can delete any comment. To promote someone, use the Make admin button on one of their comments. Only the owner can grant or revoke admin status.</p>
+    <div class="admin-list" id="adminList"></div>
+    <p class="admin-empty" id="adminEmpty" hidden>No admins have been appointed.</p>
+    <p class="admin-status" id="adminStatus" role="status" aria-live="polite"></p>
   </section>
   <p id="copyStatus" role="status" aria-live="polite"></p>
   <a href="index.html">Back to account screen</a>
@@ -185,6 +206,8 @@ function saveAccount(account){
 
 let sharedCards=[];
 let isDatabaseOwner=false;
+let isDatabaseAdmin=false;
+let adminMembers=[];
 function getLocalCards(){
   try{
     const value=JSON.parse(localStorage.getItem('neosites_cards')||'[]');
@@ -200,8 +223,11 @@ async function refreshSharedCards(){
   try{
     sharedCards=await window.NeoSitesDB.listCards();
     isDatabaseOwner=await window.NeoSitesDB.isOwner();
+    isDatabaseAdmin=await window.NeoSitesDB.isAdmin();
+    adminMembers=isDatabaseOwner?await window.NeoSitesDB.listAdmins():[];
     updateAccountView();
     renderCards();
+    renderAdminManagement();
   }catch(error){
     document.getElementById('copyStatus').textContent='Shared cards could not be loaded: '+(error.message||'Database unavailable.');
   }
@@ -230,6 +256,47 @@ async function deleteCardById(cardId){
     window.alert('The card could not be deleted: '+(error.message||'Please try again.'));
   }
 }
+function renderAdminManagement(){
+  const panel=document.getElementById('adminManagement');
+  const list=document.getElementById('adminList');
+  const empty=document.getElementById('adminEmpty');
+  const status=document.getElementById('adminStatus');
+  if(!panel||!list||!empty||!status)return;
+  const ownerIsActive=isCurrentOwner()&&isDatabaseOwner;
+  panel.hidden=!ownerIsActive;
+  if(!ownerIsActive)return;
+  list.replaceChildren();
+  for(const member of adminMembers){
+    const row=document.createElement('div');
+    row.className='admin-row';
+    const label=document.createElement('div');
+    label.className='admin-row-name';
+    label.textContent=member.display_name||'Admin';
+    const meta=document.createElement('small');
+    meta.textContent='Admin since '+new Date(member.created_at).toLocaleDateString();
+    label.append(meta);
+    const revoke=document.createElement('button');
+    revoke.type='button';
+    revoke.textContent='Revoke admin';
+    revoke.addEventListener('click',async()=>{
+      if(!window.confirm('Revoke admin status from '+(member.display_name||'this user')+'?'))return;
+      revoke.disabled=true;
+      status.textContent='Revoking admin status…';
+      try{
+        await window.NeoSitesDB.revokeAdmin(member.user_id);
+        status.textContent='Admin status revoked.';
+        await refreshSharedCards();
+      }catch(error){
+        status.textContent='Could not revoke admin status: '+(error.message||'Please retry.');
+        revoke.disabled=false;
+      }
+    });
+    row.append(label,revoke);
+    list.append(row);
+  }
+  empty.hidden=adminMembers.length>0;
+}
+
 function renderCards(){
   const grid=document.getElementById('cardsGrid');
   const empty=document.getElementById('cardsEmpty');
@@ -271,7 +338,10 @@ function updateAccountView(){
   const ownerTag=document.getElementById('ownerTag');
   const isOwner=isAccount&&savedAccount.id==='NS-0000000000000001';
   ownerTag.hidden=!isOwner;
+  const accountAdminTag=document.getElementById('accountAdminTag');
+  accountAdminTag.hidden=!isDatabaseAdmin;
   document.getElementById('ownerDbAccess').hidden=!isOwner;
+  document.getElementById('adminManagement').hidden=!(isOwner&&isDatabaseOwner);
   document.getElementById('createCardButton').hidden=!(isOwner&&isDatabaseOwner);
   if(isAccount){
     welcomeTitle.textContent='Welcome, '+savedAccount.username;
@@ -401,6 +471,7 @@ ownerAuthForm.addEventListener('submit',async event=>{
     }
     updateAccountView();
     renderCards();
+    await refreshSharedCards();
   }catch(error){
     status.textContent=error.message||'Owner sign-in failed.';
   }finally{
@@ -412,10 +483,13 @@ document.getElementById('ownerSignOut').addEventListener('click',async()=>{
   try{
     await window.NeoSitesDB.signOut();
     isDatabaseOwner=false;
+    isDatabaseAdmin=false;
+    adminMembers=[];
     document.getElementById('ownerSignOut').hidden=true;
     status.textContent='Signed out of owner database access.';
     updateAccountView();
     renderCards();
+    renderAdminManagement();
   }catch(error){status.textContent=error.message||'Could not sign out.';}
 });
 document.getElementById('copyOwnerSetupSql').addEventListener('click',async()=>{
