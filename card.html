@@ -46,11 +46,14 @@ h1{font-size:clamp(25px,5vw,36px);letter-spacing:-.8px;margin:0 0 22px;overflow-
 .comment-action:hover,.comment-action:focus-visible{border-color:#ff5967;background:#431923;outline:none}
 .comment-action.danger{border-color:#8c2835;background:#351219;color:#ffb4bc}
 .comment-action:disabled{opacity:.6;cursor:wait}
+
+.wordmark-crop{display:inline-block;position:relative;width:4.7em;height:1.38em;overflow:hidden;vertical-align:middle;flex:none;line-height:1}
+.wordmark-crop img{position:absolute;display:block;width:148.5%!important;max-width:none!important;height:auto!important;left:-31.2%;top:-135.1%;margin:0!important;padding:0!important;object-fit:initial!important}
 </style>
 </head>
 <body>
 <main class="panel">
-  <div class="brand"><img src="neositeslogo.png" alt=""><strong>Neo<span>Sites</span></strong></div>
+  <div class="brand"><img src="neositeslogo.png" alt=""><strong><span class="wordmark-crop"><img src="Neositewordlogo.png" alt="NeoSites"></span></strong></div>
   <article id="cardContent">
     <h1 id="cardTitle">Loading card…</h1>
     <div class="description" id="cardDescription"></div>
