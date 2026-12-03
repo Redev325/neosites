@@ -346,7 +346,7 @@
   async function listComments(cardId) {
     const { data, error } = await client
       .from('neosites_comments')
-      .select('id,card_id,author_user_id,author_name,body,created_at')
+      .select('id,card_id,parent_comment_id,author_user_id,author_name,body,created_at')
       .eq('card_id', cardId)
       .order('created_at', { ascending: true });
     if (error) throw error;
@@ -363,17 +363,18 @@
     return user;
   }
 
-  async function addComment(cardId, authorName, body) {
+  async function addComment(cardId, authorName, body, parentCommentId = null) {
     const user = await ensureCommentIdentity(authorName);
     const { data, error } = await client
       .from('neosites_comments')
       .insert({
         card_id: cardId,
+        parent_comment_id: parentCommentId || null,
         author_user_id: user.id,
         author_name: String(authorName || '').trim(),
         body: String(body || '').trim()
       })
-      .select('id,card_id,author_user_id,author_name,body,created_at')
+      .select('id,card_id,parent_comment_id,author_user_id,author_name,body,created_at')
       .single();
     if (error) throw error;
     return data;
